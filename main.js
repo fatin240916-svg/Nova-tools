@@ -31,7 +31,7 @@ function logout() { store.del('nova:token'); $('#app').classList.add('hidden'); 
 function enter(u) {
   store.set('nova:user', u);
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#who').textContent = u;
-  showTab(location.hash.slice(1) || 'preset'); renderStore(); renderHist(); initPreset();
+  showTab(location.hash.slice(1) || 'preset'); renderStore(); renderHist(); initPreset(); initChat();
 }
 $('#lgo').onclick = async () => {
   const u = $('#usr').value.trim(), p = $('#pw').value, e = $('#lerr'), b = $('#lgo');
@@ -49,7 +49,7 @@ $('#lgo').onclick = async () => {
 $('#out').onclick = logout;
 
 /* ---------- tab ---------- */
-const TABS = ['preset', 'foto', 'bypass', 'dl', 'store', 'hist'];
+const TABS = ['preset', 'foto', 'bypass', 'dl', 'ai', 'tools', 'store', 'hist'];
 function showTab(t) {
   if (!TABS.includes(t)) t = 'preset';
   document.querySelectorAll('section.pane').forEach((s) => s.classList.toggle('on', s.id === 'p-' + t));
@@ -284,6 +284,141 @@ $('#padd').onclick = () => {
 };
 $('#wa').onchange = (e) => { store.set('nova:wa', e.target.value); renderStore(); };
 $('#tg').onchange = (e) => { store.set('nova:tg', e.target.value); renderStore(); };
+
+
+/* ---------- Nova AI (chat) ---------- */
+let chat = [], chatBusy = false;
+const chatKey = () => 'nova:chat:' + me();
+const HELLO = 'Halo, aku Nova! Tanya aja cara pakai tools di sini, minta caption TikTok, atau ngobrol santai. Mau mulai dari mana?';
+function bubble(role, text) { const d = document.createElement('div'); d.className = 'msg ' + role; d.textContent = text; const c = $('#chat'); c.appendChild(d); c.scrollTop = c.scrollHeight; return d; }
+function initChat() {
+  chat = jget(chatKey(), []); const c = $('#chat'); c.innerHTML = '';
+  bubble('ai', HELLO); chat.forEach((m) => bubble(m.role === 'user' ? 'me' : 'ai', m.content));
+  const chips = $('#aichips'); if (chips.children.length) return;
+  ['Cara pakai Foto HD', 'Cara import preset ke Alight Motion', 'Buat caption TikTok edit galau', 'Ide konten edit video', 'Tips biar upload tidak pecah', 'Ngobrol santai dong'].forEach((t) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => sendChat(t); chips.appendChild(b);
+  });
+}
+async function sendChat(text) {
+  text = (text || '').trim(); if (!text || chatBusy) return;
+  chatBusy = true; $('#asend').disabled = true; $('#ain').value = '';
+  chat.push({ role: 'user', content: text }); bubble('me', text);
+  const out = bubble('ai', '…'); let got = '';
+  try {
+    const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token() }, body: JSON.stringify({ messages: chat }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); if (r.status === 401) logout(); throw new Error(j.error || 'AI gagal merespons.'); }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split('\n\n'); buf = parts.pop();
+      for (const ev of parts) {
+        const line = ev.split('\n').find((l) => l.startsWith('data: ')); if (!line) continue;
+        try { const j = JSON.parse(line.slice(6)); if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') { got += j.delta.text; out.textContent = got; $('#chat').scrollTop = $('#chat').scrollHeight; } } catch { /* abaikan */ }
+      }
+    }
+    if (!got) throw new Error('Jawaban kosong, coba lagi.');
+    chat.push({ role: 'assistant', content: got }); store.set(chatKey(), JSON.stringify(chat.slice(-30)));
+  } catch (e) { out.textContent = e.message; out.style.color = 'var(--err)'; chat.pop(); }
+  chatBusy = false; $('#asend').disabled = false; $('#ain').focus();
+}
+$('#asend').onclick = () => sendChat($('#ain').value);
+$('#ain').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat($('#ain').value); } });
+$('#aclr').onclick = () => { store.del(chatKey()); chat = []; initChat(); };
+
+/* ---------- Tools tambahan ---------- */
+$('#tchips').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('#tchips').children].forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tp').forEach((p) => p.classList.toggle('on', p.id === 't-' + b.dataset.t));
+};
+const loadImg = (f) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
+const kb = (n) => (n / 1024 < 1024 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(2) + ' MB');
+
+// kompres & ubah ukuran
+let cfile = null;
+$('#cin').onchange = (e) => { cfile = e.target.files[0] || null; $('#cgo').disabled = !cfile; if (cfile) say($('#cres'), cfile.name + ' (' + kb(cfile.size) + ')'); };
+$('#cgo').onclick = async () => {
+  try {
+    const img = await loadImg(cfile), mw = +$('#cw').value, type = $('#cf').value;
+    const k = mw && img.naturalWidth > mw ? mw / img.naturalWidth : 1, W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    if (type === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); }
+    x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, W, H);
+    c.toBlob((b) => {
+      const ext = type.split('/')[1].replace('jpeg', 'jpg'), r = $('#cres'); r.classList.remove('hidden'); r.innerHTML = '';
+      const t = document.createElement('div'); t.className = 'ok'; t.textContent = W + '×' + H + ' · ' + kb(cfile.size) + ' → ' + kb(b.size);
+      const d = document.createElement('button'); d.className = 'btn'; d.style.marginTop = '10px'; d.append(ic('down'), document.createTextNode('Download'));
+      d.onclick = () => saveBlob(cfile.name.replace(/\.[^.]+$/, '') + '-kompres.' + ext, b); r.append(t, d);
+    }, type, +$('#cq').value / 100);
+  } catch { say($('#cres'), 'Foto tidak bisa diproses.', 'bad'); }
+};
+
+// QR code
+$('#qgo').onclick = async () => {
+  const t = $('#qin').value.trim(); if (!t) { toast('Isi teks atau link dulu'); return; }
+  try { const QR = (await import('qrcode')).default; await QR.toCanvas($('#qcv'), t, { width: 320, margin: 2 }); $('#qdl').disabled = false; } catch { toast('Gagal membuat QR'); }
+};
+$('#qdl').onclick = () => $('#qcv').toBlob((b) => saveBlob('qr-code.png', b));
+
+// ambil frame video
+let fUrl = null;
+$('#fvin').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return; if (fUrl) URL.revokeObjectURL(fUrl);
+  fUrl = URL.createObjectURL(f); const v = $('#fvid'); v.src = fUrl; v.classList.remove('hidden'); $('#fgo').disabled = false; $('#fres').classList.add('hidden');
+};
+$('#fgo').onclick = () => {
+  const v = $('#fvid'); if (!v.videoWidth) { toast('Video belum siap'); return; }
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  c.toBlob((b) => { const r = $('#fres'); r.classList.remove('hidden'); r.innerHTML = ''; const t = document.createElement('div'); t.className = 'ok'; t.textContent = 'Frame ' + v.currentTime.toFixed(2) + ' dtk · ' + c.width + '×' + c.height;
+    const d = document.createElement('button'); d.className = 'btn'; d.style.marginTop = '10px'; d.append(ic('down'), document.createTextNode('Download PNG')); d.onclick = () => saveBlob('frame-' + v.currentTime.toFixed(2) + '.png', b); r.append(t, d); }, 'image/png');
+};
+
+// video ke audio (WAV)
+async function toWav(file) {
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); const a = await ac.decodeAudioData(await file.arrayBuffer()); ac.close();
+  const ch = a.numberOfChannels, len = a.length, sr = a.sampleRate, dv = new DataView(new ArrayBuffer(44 + len * ch * 2));
+  const ws = (o, s) => [...s].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+  ws(0, 'RIFF'); dv.setUint32(4, 36 + len * ch * 2, true); ws(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true); ws(36, 'data'); dv.setUint32(40, len * ch * 2, true);
+  const d = []; for (let c = 0; c < ch; c++) d.push(a.getChannelData(c)); let o = 44;
+  for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, d[c][i])); dv.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2; }
+  return new Blob([dv], { type: 'audio/wav' });
+}
+$('#ain2').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return; const r = $('#ares');
+  if (f.size > 100 * 1024 * 1024) { say(r, 'Maksimal 100 MB.', 'bad'); return; }
+  say(r, 'Mengekstrak audio…');
+  try {
+    const b = await toWav(f); r.innerHTML = ''; r.className = 'note';
+    const t = document.createElement('div'); t.className = 'ok'; t.textContent = 'Selesai · ' + kb(b.size);
+    const d = document.createElement('button'); d.className = 'btn'; d.style.marginTop = '10px'; d.append(ic('down'), document.createTextNode('Download WAV'));
+    d.onclick = () => saveBlob(f.name.replace(/\.[^.]+$/, '') + '.wav', b); r.append(t, d);
+  } catch { say(r, 'Audio tidak bisa dibaca. Pastikan videonya punya suara dan formatnya MP4/WEBM/MOV yang didukung browser.', 'bad'); }
+};
+
+// palet warna
+$('#pin2').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return; const box = $('#sw'); box.innerHTML = '';
+  try {
+    const img = await loadImg(f), c = document.createElement('canvas'), s = 64 / Math.max(img.naturalWidth, img.naturalHeight);
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height).data, cnt = new Map();
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; const k = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4); cnt.set(k, (cnt.get(k) || 0) + 1); }
+    const pick = [];
+    [...cnt.entries()].sort((a, b) => b[1] - a[1]).forEach(([k]) => {
+      const rgb = [((k >> 8) << 4) + 8, (((k >> 4) & 15) << 4) + 8, ((k & 15) << 4) + 8];
+      if (pick.length < 6 && pick.every((q) => Math.hypot(q[0] - rgb[0], q[1] - rgb[1], q[2] - rgb[2]) > 60)) pick.push(rgb);
+    });
+    pick.forEach((rgb) => {
+      const hex = '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+      const b = document.createElement('button'); b.type = 'button'; const i = document.createElement('i'); i.style.background = hex;
+      const sp = document.createElement('span'); sp.textContent = hex; b.append(i, sp); b.onclick = () => navigator.clipboard.writeText(hex).then(() => toast('Tersalin ' + hex)); box.appendChild(b);
+    });
+    URL.revokeObjectURL(img.src);
+  } catch { toast('Foto tidak bisa dibaca'); }
+};
 
 /* ---------- mulai ---------- */
 (async () => {

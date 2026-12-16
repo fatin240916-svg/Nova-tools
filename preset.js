@@ -1,5 +1,5 @@
-import { guard } from './_auth.js';
-import { UA, sleep, extractLinks, tikwm } from './_util.js';
+import { guard, json } from '../lib/auth.js';
+import { UA, sleep, extractLinks, tikwm } from '../lib/util.js';
 
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
 
@@ -39,25 +39,21 @@ async function scanTelegram(url) {
   return { text: hrefs.join('\n') + '\n' + decode(html.replace(/<[^>]+>/g, ' ')), comments: [] };
 }
 
-export default async function handler(req, res) {
-  if (!guard(req, res)) return;
-  const mode = String(req.query.mode || 'link');
-  const q = String(req.query.q || '').trim();
-  if (!q) return res.status(400).json({ error: 'Isi dulu kata kunci atau link.' });
+export default async (request) => {
+  const g = guard(request); if (g.fail) return g.fail;
+  const sp = new URL(request.url).searchParams;
+  const mode = String(sp.get('mode') || 'link');
+  const q = String(sp.get('q') || '').trim();
+  if (!q) return json({ error: 'Isi dulu kata kunci atau link.' }, 400);
   try {
     if (mode === 'search') {
       const d = await tikwm('/feed/search', { keywords: q, count: '12', cursor: '0', HD: '1' });
       const videos = (d.videos || []).map((v) => {
         const user = (v.author && v.author.unique_id) || 'user';
-        return {
-          title: v.title || '(tanpa judul)',
-          author: user,
-          url: `https://www.tiktok.com/@${user}/video/${v.video_id}`,
-        };
+        return { title: v.title || '(tanpa judul)', author: user, url: `https://www.tiktok.com/@${user}/video/${v.video_id}` };
       });
-      return res.json({ videos });
+      return json({ videos });
     }
-    // mode link: teks biasa, TikTok, YouTube, atau Telegram
     const direct = extractLinks(q);
     const first = (q.match(/https?:\/\/\S+/) || [''])[0];
     let scanned = { text: '', comments: [] };
@@ -67,8 +63,10 @@ export default async function handler(req, res) {
     const all = [...extractLinks(scanned.text), ...extractLinks(scanned.comments.join('\n'))];
     const seen = new Set();
     const items = [...direct, ...all].filter((x) => !seen.has(x.url) && seen.add(x.url));
-    res.json({ items, caption: scanned.text.slice(0, 200), comments: scanned.comments.length });
+    return json({ items, caption: scanned.text.slice(0, 200), comments: scanned.comments.length });
   } catch (e) {
-    res.status(502).json({ error: e.message || 'Pemindaian gagal.' });
+    return json({ error: e.message || 'Pemindaian gagal.' }, 502);
   }
-}
+};
+
+export const config = { path: '/api/preset' };

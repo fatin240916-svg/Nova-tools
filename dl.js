@@ -1,23 +1,28 @@
-import { Readable } from 'node:stream';
-import { guard } from './_auth.js';
-import { UA } from './_util.js';
+import { guard } from '../lib/auth.js';
+import { UA } from '../lib/util.js';
 
 // Hanya host CDN yang diizinkan, supaya endpoint ini bukan proxy terbuka.
 const OK = /(^|\.)(tikwm\.com|tiktokcdn\.com|tiktokcdn-us\.com|tiktokv\.com|tiktokv\.us|byteoversea\.com|muscdn\.com|ibytedtos\.com|ibyteimg\.com)$/i;
 
-export default async function handler(req, res) {
-  if (!guard(req, res)) return;
+export default async (request) => {
+  const g = guard(request); if (g.fail) return g.fail;
+  const q = new URL(request.url).searchParams;
   let u;
-  try { u = new URL(String(req.query.u || '')); } catch { return res.status(400).end('URL tidak valid'); }
-  if (u.protocol !== 'https:' || !OK.test(u.hostname)) return res.status(400).end('Host tidak diizinkan');
-  const name = String(req.query.n || 'nova-file').replace(/[^\w.\-]+/g, '_').slice(0, 80);
+  try { u = new URL(String(q.get('u') || '')); } catch { return new Response('URL tidak valid', { status: 400 }); }
+  if (u.protocol !== 'https:' || !OK.test(u.hostname)) return new Response('Host tidak diizinkan', { status: 400 });
+  const name = String(q.get('n') || 'nova-file').replace(/[^\w.\-]+/g, '_').slice(0, 80);
   try {
     const r = await fetch(u, { headers: { 'user-agent': UA, referer: 'https://www.tikwm.com/' } });
-    if (!r.ok || !r.body) return res.status(502).end('Sumber gagal dibuka');
-    res.setHeader('content-type', r.headers.get('content-type') || 'application/octet-stream');
-    res.setHeader('content-disposition', `attachment; filename="${name}"`);
-    Readable.fromWeb(r.body).pipe(res);
+    if (!r.ok || !r.body) return new Response('Sumber gagal dibuka', { status: 502 });
+    return new Response(r.body, {
+      headers: {
+        'content-type': r.headers.get('content-type') || 'application/octet-stream',
+        'content-disposition': `attachment; filename="${name}"`,
+      },
+    });
   } catch {
-    res.status(502).end('Gagal mengunduh');
+    return new Response('Gagal mengunduh', { status: 502 });
   }
-}
+};
+
+export const config = { path: '/api/dl' };

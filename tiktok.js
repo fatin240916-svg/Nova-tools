@@ -1,14 +1,14 @@
-import { guard } from './_auth.js';
-import { tikwm, absTikwm } from './_util.js';
+import { guard, json } from '../lib/auth.js';
+import { tikwm, absTikwm } from '../lib/util.js';
 
-export default async function handler(req, res) {
-  if (!guard(req, res)) return;
-  const url = String(req.query.url || '').trim();
+export default async (request) => {
+  const g = guard(request); if (g.fail) return g.fail;
+  const url = String(new URL(request.url).searchParams.get('url') || '').trim();
   if (!/^https?:\/\/([a-z0-9-]+\.)*(tiktok\.com|tiktokv\.com)\//i.test(url))
-    return res.status(400).json({ error: 'Tempel link TikTok yang valid.' });
+    return json({ error: 'Tempel link TikTok yang valid.' }, 400);
   try {
     const d = await tikwm('/', { url, hd: '1' });
-    res.json({
+    return json({
       title: d.title || '',
       author: (d.author && (d.author.nickname || d.author.unique_id)) || '',
       cover: absTikwm(d.cover),
@@ -19,6 +19,8 @@ export default async function handler(req, res) {
       duration: d.duration || 0,
     });
   } catch (e) {
-    res.status(502).json({ error: e.message || 'Gagal mengambil video.' });
+    return json({ error: e.message || 'Gagal mengambil video.' }, 502);
   }
-}
+};
+
+export const config = { path: '/api/tiktok' };

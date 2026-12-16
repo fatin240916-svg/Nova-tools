@@ -76,3 +76,17 @@ ul.res li.col{flex-direction:column;align-items:stretch}
 h4{margin:16px 0 0;font-size:14px;color:var(--mut)}
 .vthumb{display:flex;gap:12px;align-items:center;margin-top:14px}
 .vthumb img{width:64px;height:84px;object-fit:cover;border-radius:10px;background:var(--panel2)}
+
+nav.bar{overflow-x:auto}
+nav.bar button{flex:1 0 62px}
+.chat{display:flex;flex-direction:column;gap:8px;margin-top:14px;max-height:48vh;min-height:160px;overflow-y:auto;padding:4px}
+.msg{max-width:88%;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chatrow{display:flex;gap:8px;margin-top:12px;align-items:flex-end}
+.chatrow textarea{resize:none;max-height:120px}
+.tp{display:none}.tp.on{display:block}
+.chips button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-color:transparent}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px;margin-top:14px}
+.swatches button{border:1px solid var(--line);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;background:var(--panel2)}
+.swatches i{display:block;height:56px}.swatches span{display:block;padding:6px;font-size:12px}

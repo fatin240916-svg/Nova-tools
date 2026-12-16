@@ -1,17 +1,18 @@
-import { getUsers, safeEqual, sign, authUser } from './_auth.js';
-import { sleep } from './_util.js';
+import { getUsers, safeEqual, sign, authUser, json } from '../lib/auth.js';
+import { sleep } from '../lib/util.js';
 
-export default async function handler(req, res) {
-  // GET: cek apakah token masih berlaku
-  if (req.method === 'GET') {
-    const u = authUser(req);
-    return u ? res.json({ user: u }) : res.status(401).json({ error: 'Sesi habis.' });
+export default async (request) => {
+  if (request.method === 'GET') {
+    const u = authUser(request);
+    return u ? json({ user: u }) : json({ error: 'Sesi habis.' }, 401);
   }
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method tidak didukung.' });
-  const { username = '', password = '' } = req.body || {};
+  if (request.method !== 'POST') return json({ error: 'Method tidak didukung.' }, 405);
+  const body = await request.json().catch(() => ({}));
+  const key = String(body.username || '').trim().toLowerCase();
   const users = getUsers();
-  const key = String(username).trim().toLowerCase();
-  const ok = key in users && safeEqual(users[key], password);
-  if (!ok) { await sleep(700); return res.status(401).json({ error: 'Username atau password salah.' }); }
-  return res.json({ token: sign(key), user: key });
-}
+  const ok = key in users && safeEqual(users[key], body.password || '');
+  if (!ok) { await sleep(700); return json({ error: 'Username atau password salah.' }, 401); }
+  return json({ token: sign(key), user: key });
+};
+
+export const config = { path: '/api/login' };
