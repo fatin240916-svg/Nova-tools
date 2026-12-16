@@ -24,13 +24,16 @@ export function absTikwm(u) {
 }
 
 export async function tikwm(path, params, method = 'POST') {
-  const url = 'https://www.tikwm.com/api' + path;
+  // Jika RAPIDAPI_KEY diisi, pakai TikWM resmi di RapidAPI (tidak diblokir seperti API gratis).
+  const key = (process.env.RAPIDAPI_KEY || '').trim();
+  const host = 'tiktok-scraper7.p.rapidapi.com';
+  const url = key ? 'https://' + host + path : 'https://www.tikwm.com/api' + path;
   const body = new URLSearchParams(params);
-  const r = await fetch(method === 'GET' ? url + '?' + body : url, {
-    method,
-    headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA },
-    body: method === 'GET' ? undefined : body,
-  });
+  if (key) method = 'GET';
+  const headers = key
+    ? { 'x-rapidapi-key': key, 'x-rapidapi-host': host }
+    : { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA, accept: 'application/json' };
+  const r = await fetch(method === 'GET' ? url + '?' + body : url, { method, headers, body: method === 'GET' ? undefined : body });
   const text = await r.text();
   let j;
   try {
@@ -39,6 +42,6 @@ export async function tikwm(path, params, method = 'POST') {
     console.error('tikwm bukan JSON', r.status, text.slice(0, 200));
     throw new Error(`Layanan TikTok sedang menolak server (kode ${r.status}). Coba lagi nanti.`);
   }
-  if (j.code !== 0) throw new Error(j.msg || 'Layanan TikTok menolak permintaan.');
+  if (j.code !== 0) throw new Error(j.msg || j.message || 'Layanan TikTok menolak permintaan.');
   return j.data;
 }
