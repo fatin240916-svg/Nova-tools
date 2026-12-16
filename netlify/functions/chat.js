@@ -1,4 +1,5 @@
 import { guard, json } from '../lib/auth.js';
+import { answer } from '../lib/bot.js';
 
 const SYSTEM = `Kamu adalah Nova, asisten AI di situs NovaTools. Gaya bicara: bahasa Indonesia santai, ramah, singkat, seperti teman yang jago editing. Boleh ngobrol biasa, bercanda ringan, dan curhat ringan. Jawab to the point, pakai langkah bernomor kalau menjelaskan cara.
 
@@ -18,7 +19,6 @@ export default async (request) => {
   const g = guard(request); if (g.fail) return g.fail;
   if (request.method !== 'POST') return json({ error: 'Method tidak didukung.' }, 405);
   const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return json({ error: 'AI belum diaktifkan. Isi ANTHROPIC_API_KEY di pengaturan Netlify.' }, 503);
 
   const body = await request.json().catch(() => ({}));
   let msgs = Array.isArray(body.messages) ? body.messages : [];
@@ -28,6 +28,12 @@ export default async (request) => {
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json({ error: 'Pesan kosong.' }, 400);
+
+  // Tanpa API key: jawab pakai bot buatan sendiri.
+  if (!key) {
+    const data = { type: 'content_block_delta', delta: { type: 'text_delta', text: answer(msgs[msgs.length - 1].content) } };
+    return new Response(`data: ${JSON.stringify(data)}\n\n`, { headers: { 'content-type': 'text/event-stream; charset=utf-8' } });
+  }
 
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {

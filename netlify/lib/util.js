@@ -31,7 +31,14 @@ export async function tikwm(path, params, method = 'POST') {
     headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA },
     body: method === 'GET' ? undefined : body,
   });
-  const j = await r.json();
+  const text = await r.text();
+  let j;
+  try {
+    j = JSON.parse(text);
+  } catch {
+    console.error('tikwm bukan JSON', r.status, text.slice(0, 200));
+    throw new Error(`Layanan TikTok sedang menolak server (kode ${r.status}). Coba lagi nanti.`);
+  }
   if (j.code !== 0) throw new Error(j.msg || 'Layanan TikTok menolak permintaan.');
   return j.data;
 }
