@@ -33,3 +33,26 @@ export function ngawur(text) {
   if (/^\s*(bisa|emang|apakah)\b/.test(t)) return 'Hmm, pertanyaan unik. Aku nggak bisa memastikan. Konteksnya gimana?';
   return pick(['Pertanyaannya di luar nalar bot kecil kayak aku. Maksudmu yang mana, bisa diperjelas?', 'Aku belum punya jawaban yang benar buat itu. Kalau soal edit video, preset, atau hitungan, aku lebih jago.']);
 }
+
+// Mesin ngawur buatan sendiri: ambil pelaku dan kejadian dari kalimat, lalu rangkai jawaban.
+const SERIUS = /\b(preset|foto|upload|download|unduh|video|caption|tiktok|edit|hd|alight|login|web|website|sedih|capek|stres|takut|sakit|obat|meninggal|mati|sendirian|kesepian|dipukul|utang)\b/;
+const ganti = (s) => s.replace(/\b(aku|gue|gw|saya|kamu|lu|lo)\b/g, (w) => (/^(aku|gue|gw|saya)$/.test(w) ? 'kamu' : 'aku'));
+const bersih = (s) => ganti(s.replace(/\b(ga|gak|nggak|sih|dong|ya|kah)\b|[?!.]+/g, ' ').replace(/\s+/g, ' ').trim());
+const EFEK = ['rapat pertama langsung bubar gara-gara semua rebutan kursi empuk', 'grup WA RT auto rame tiga hari tiga malam', 'harga gorengan naik tanpa alasan yang jelas', 'muncul menteri khusus urusan rebahan', 'netizen bikin petisi, lalu lupa sendiri besoknya'];
+const SEBAB = ['dulu pernah disuruh antre dan masih dendam', 'kuotanya habis pas lagi penting-pentingnya', 'kebanyakan overthinking jam 2 pagi', 'ada rapat rahasia para emak-emak yang memutuskan begitu', 'semesta lagi iseng dan belum ada yang berani negur'];
+
+export function absurd(text) {
+  const t = text.toLowerCase().trim();
+  if (SERIUS.test(t) || t.length > 160) return null;
+  let m = /^(?:kalo|kalau|misal(?:nya)?|seandainya|gimana (?:kalo|kalau|jika))\s+([^,?]+)(?:,\s*(.+))?/.exec(t);
+  if (m) {
+    const inti = bersih(m[1]), lanjut = m[2] ? ` Soal "${bersih(m[2])}": ${pick(['aman, asal disogok cemilan', 'gawat sih, siapin helm', 'masih diperdebatkan sampai lebaran depan', 'jelas nggak aman, kabur duluan aja'])}.` : '';
+    return `Kalau ${inti}, menurut teori ngawurku ${pick(EFEK)}.${lanjut} Kamu di pihak mana nih?`;
+  }
+  m = /^(?:bisa(?:kah)?|boleh(?:kah)?|emang|apakah|apa)\s+(?:(?:ga|gak|nggak)\s+)?(.+?\b(?:bisa|jadi|punya|makan|terbang|ngomong|tidur|nikah|sekolah|kerja|berenang)\b.*)/.exec(t)
+    || /^(.+?\b(?:bisa|jadi)\b.+?)\s+(?:ga|gak|nggak)\??$/.exec(t);
+  if (m) return `${bersih(m[1])}? ${pick(['Di dunia nyata kayaknya nggak, tapi di dunia ngawur BISA BANGET', 'Secara teori konyol: bisa, asal punya ordal', 'Belum pernah kejadian, mungkin karena belum ada yang nyoba serius'])}. Syaratnya cuma satu: ${pick(['jangan ngantuk pas pelantikan', 'fotonya harus estetik', 'restu ketua RT', 'kuat mental baca komentar netizen'])}.`;
+  m = /^(?:kenapa|knp|mengapa|kok)\s+(.+)/.exec(t);
+  if (m) return `Kenapa ${bersih(m[1])}? Versi ngawurku: karena ${pick(SEBAB)}. Jangan dikutip buat tugas sekolah ya.`;
+  return null;
+}

@@ -1,5 +1,5 @@
 import { schoolReply } from './nova-school.js';
-import { gibberish, ngawur } from './nova-ngawur.js';
+import { gibberish, ngawur, absurd } from './nova-ngawur.js';
 // Nova Brain: mesin chat buatan sendiri untuk NovaTools.
 // Tanpa API key, tanpa unduh model, tanpa layanan luar. Jalan di browser maupun di server.
 //
@@ -418,12 +418,13 @@ export function reply(history) {
   if (CRISIS.test(' ' + toks.join(' ') + ' ') || CRISIS.test(norm)) return CRISIS_REPLY;
   if (CRISIS_EN.test(norm)) return CRISIS_EN_REPLY;
   const asal = gibberish(text); if (asal) return asal;
-  if (/(cara|gimana|bagaimana).*(pakai|pake|make|menggunakan).*(web|website|situs|aplikasi|ini)|fitur(nya)? apa|bisa apa (aja|saja)/.test(norm + ' ' + text.toLowerCase())) return 'Cara pakai NovaTools, pilih menu di bawah:\n1. Preset: cari dan import preset Alight Motion.\n2. Foto HD: pilih foto, pilih kualitas, lalu download.\n3. Upload: siapkan video biar tetap tajam.\n4. Download: tempel link TikTok.\n5. AI: ngobrol lewat ketikan atau tombol Bicara.\n6. Tools: kompres foto, QR, dan lainnya.';
+  if (/(cara|gimana|bagaimana).*(pakai|pake|make|menggunakan).*(web|website|situs|aplikasi|ini)|fitur(nya)? apa|bisa apa (aja|saja)/.test(norm + ' ' + text.toLowerCase())) return 'Cara pakai NovaTools, pilih menu di bawah:\n1. Preset: cari dan import preset Alight Motion.\n2. Foto HD: pilih foto, pilih kualitas, lalu download.\n3. Upload: siapkan video biar tetap tajam.\n4. Download: tempel link TikTok.\n5. AI: ngobrol lewat ketikan.\n6. Tools: kompres foto, QR, dan lainnya.';
   const school = schoolReply(text); if (school) return school;
   if (lang === 'en') return englishReply(text);
   if (lang === 'other') return OFFLINE_NOTE_EN;
   if (REFUSE.test(norm)) return 'Maaf, untuk hal itu aku tidak bisa bantu karena bisa merugikan orang lain atau melanggar aturan. Kalau tujuanmu belajar keamanan akun sendiri atau edit konten, aku bisa bantu dari sisi itu.';
 
+  const konyol = absurd(text); if (konyol) return konyol;
   const name = rememberedName(history);
   const intro = /\b(?:nama (?:aku|saya|gue|gw)(?: adalah)?|panggil aku)\s+([a-z]{2,15})\b/i.exec(text);
   if (intro) return `Salam kenal, ${cap(intro[1].toLowerCase())}! Aku Nova. Mau dibantu apa hari ini?`;
