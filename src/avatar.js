@@ -1,9 +1,10 @@
+import { initChanger } from './changer.js';
 // Dua karakter anime, suara jawaban, dan voice chat.
 // Ganti gambar : public/chars/aiko.png atau ren.png
 // Voice over   : public/voices/{aiko|ren}/{halo|ketawa|bingung}.mp3
 const CHARS = {
   aiko: { name: 'Aiko', female: true, pitch: 1.3, hair: '#f472b6', eye: '#8b5cf6', back: 'M38 92Q30 20 100 18Q170 20 162 92L170 185H30Z' },
-  ren: { name: 'Ren', female: false, pitch: 0.7, hair: '#4f7cff', eye: '#14b8a6', back: 'M45 100Q35 20 100 18Q165 20 155 100Z' },
+  ren: { name: 'Ren', female: false, pitch: 0.8, hair: '#4f7cff', eye: '#14b8a6', back: 'M45 100Q35 20 100 18Q165 20 155 100Z' },
 };
 const art = (c) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
 <path d="${c.back}" fill="${c.hair}"/><path d="M45 200Q55 150 100 150T155 200Z" fill="#3b2d6b"/>
@@ -44,9 +45,14 @@ export function speak(text) {
   const clip = /^wkwk/i.test(text) ? 'ketawa' : /^(halo|selamat (pagi|siang|sore|malam))/i.test(text) ? 'halo'
     : /(mantra|belum menangkap|belum nyambung|nggak nyawit|itu apa ya|keyboard)/i.test(text) ? 'bingung' : null;
   if (!clip) return tts(text, mine);
-  audio = new Audio(`/voices/${cur}/${clip}.mp3`);
-  audio.onplay = () => talking(true); audio.onended = audio.onpause = () => talking(false);
-  audio.play().catch(() => tts(text, mine)); // file belum ada: pakai suara bawaan
+  // Coba .wav (hasil voice changer), lalu .mp3, terakhir suara bawaan.
+  const play = (ext, next) => {
+    if (mine !== ticket) return;
+    audio = new Audio(`/voices/${cur}/${clip}.${ext}`);
+    audio.onplay = () => talking(true); audio.onended = audio.onpause = () => talking(false);
+    audio.play().catch(next);
+  };
+  play('wav', () => play('mp3', () => tts(text, mine)));
 }
 
 export function initAvatar(send) {
@@ -59,7 +65,7 @@ export function initAvatar(send) {
     <img alt="Karakter AI"><div>${Object.entries(CHARS).map(([k, c]) => `<button type="button" class="btn ghost" data-c="${k}">${c.name}</button>`).join('')}</div>
     <div><button type="button" class="btn" id="vmic">🎤 Bicara</button><button type="button" class="btn ghost" id="vsnd"></button></div>
     <div class="mut" id="vstat" style="font-size:12px"></div>`;
-  box.id = 'vbox'; chat.before(box);
+  box.id = 'vbox'; chat.before(box); initChanger(chat);
   const q = (s) => box.querySelector(s);
   const draw = () => {
     const img = q('img'), c = CHARS[cur];
