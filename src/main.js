@@ -1,5 +1,5 @@
 import { initProfile } from './profile.js';
-import { localAI, localReply } from './ai.js';
+import { reply as novaReply, SUGGESTIONS } from './nova-brain.js';
 import './style.css';
 import { upscaleImage } from './upscale.js';
 
@@ -299,42 +299,31 @@ $('#tg').onchange = (e) => { store.set('nova:tg', e.target.value); renderStore()
 /* ---------- Nova AI (chat) ---------- */
 let chat = [], chatBusy = false;
 const chatKey = () => 'nova:chat:' + me();
-const HELLO = 'Halo, aku Nova! Tanya aja cara pakai tools di sini, minta caption TikTok, atau ngobrol santai. Mau mulai dari mana?';
+const HELLO = 'Halo, aku Nova! Tanya cara pakai tools di sini, minta caption, hook, atau ide konten, hitung cepat, atau ngobrol santai. Mau mulai dari mana?';
 function bubble(role, text) { const d = document.createElement('div'); d.className = 'msg ' + role; d.textContent = text; const c = $('#chat'); c.appendChild(d); c.scrollTop = c.scrollHeight; return d; }
 function initChat() {
   chat = jget(chatKey(), []); const c = $('#chat'); c.innerHTML = '';
   bubble('ai', HELLO); chat.forEach((m) => bubble(m.role === 'user' ? 'me' : 'ai', m.content));
   const chips = $('#aichips'); if (chips.children.length) return;
-  ['Cara pakai Foto HD', 'Cara import preset ke Alight Motion', 'Buat caption TikTok edit galau', 'Ide konten edit video', 'Tips biar upload tidak pecah', 'Ngobrol santai dong'].forEach((t) => {
+  SUGGESTIONS.forEach((t) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => sendChat(t); chips.appendChild(b);
   });
 }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function sendChat(text) {
   text = (text || '').trim(); if (!text || chatBusy) return;
   chatBusy = true; $('#asend').disabled = true; $('#ain').value = '';
   chat.push({ role: 'user', content: text }); bubble('me', text);
-  const out = bubble('ai', '…'); let got = '';
+  const out = bubble('ai', '…');
   try {
-    const ai = await localAI((t) => { out.textContent = t; $('#chat').scrollTop = $('#chat').scrollHeight; });
-    if (ai) {
-      got = await localReply(ai, chat, (t) => { out.textContent = t; $('#chat').scrollTop = $('#chat').scrollHeight; });
-    } else {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token() }, body: JSON.stringify({ messages: chat }) });
-      if (!r.ok) { const j = await r.json().catch(() => ({})); if (r.status === 401) logout(); throw new Error(j.error || 'AI gagal merespons.'); }
-      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
-      for (;;) {
-        const { done, value } = await rd.read(); if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const parts = buf.split('\n\n'); buf = parts.pop();
-        for (const ev of parts) {
-          const line = ev.split('\n').find((l) => l.startsWith('data: ')); if (!line) continue;
-          try { const j = JSON.parse(line.slice(6)); if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') { got += j.delta.text; out.textContent = got; $('#chat').scrollTop = $('#chat').scrollHeight; } } catch { /* abaikan */ }
-        }
-      }
-    }
-    if (!got) throw new Error('Jawaban kosong, coba lagi.');
+    // Mesin Nova berjalan di browser: tanpa API key, tanpa server, tanpa unduh model.
+    const got = novaReply(chat);
+    await wait(250 + Math.min(500, got.length));
+    // Efek mengetik, per beberapa karakter supaya tetap cepat.
+    for (let i = 0; i < got.length; i += 4) { out.textContent = got.slice(0, i + 4); $('#chat').scrollTop = $('#chat').scrollHeight; await wait(12); }
+    out.textContent = got;
     chat.push({ role: 'assistant', content: got }); store.set(chatKey(), JSON.stringify(chat.slice(-30)));
-  } catch (e) { out.textContent = e.message; out.style.color = 'var(--err)'; chat.pop(); }
+  } catch (e) { console.error(e); out.textContent = 'Maaf, ada yang error. Coba kirim ulang pesanmu.'; out.style.color = 'var(--err)'; chat.pop(); }
   chatBusy = false; $('#asend').disabled = false; $('#ain').focus();
 }
 $('#asend').onclick = () => sendChat($('#ain').value);
