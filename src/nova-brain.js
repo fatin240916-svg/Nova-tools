@@ -1,3 +1,4 @@
+import { schoolReply } from './nova-school.js';
 // Nova Brain: mesin chat buatan sendiri untuk NovaTools.
 // Tanpa API key, tanpa unduh model, tanpa layanan luar. Jalan di browser maupun di server.
 //
@@ -388,7 +389,7 @@ export function detectLang(text) {
   return best[0] === 'en' ? 'en' : 'other';
 }
 
-const OFFLINE_NOTE_EN = 'I can only chat in Indonesian and basic English while the AI server is offline. Connect the AI (set ANTHROPIC_API_KEY) and I can chat in many languages. Maaf, saat ini aku hanya paham Bahasa Indonesia dan sedikit Inggris.';
+const OFFLINE_NOTE_EN = 'I don\'t know that yet. Try a math problem or a basic school question, or teach me: "learn: question = answer".';
 const CRISIS_EN = /(kill myself|suicide|suicidal|want to die|end my life|end it all|self.?harm|hurt myself|better off dead)/;
 const CRISIS_EN_REPLY = "I'm really sorry you're hurting this much, and you don't have to face it alone. Please reach out to someone you trust right now, or contact your local emergency number or a crisis line (in Indonesia: 119 ext 8 or 112). I'm here if you want to keep talking.";
 
@@ -400,7 +401,7 @@ function englishReply(text) {
   if (/\b(thanks|thank you)\b/.test(t)) return "You're welcome!";
   if (/\b(sad|tired|stress|stressed|lonely|anxious|upset|angry|depressed)\b/.test(t)) return "That sounds really heavy, and I'm glad you said it out loud. Do you want to tell me what's been going on? Talking to someone you trust can help too.";
   if (/\b(bye|goodbye)\b/.test(t)) return 'Bye! Take care.';
-  if (/who are you|your name/.test(t)) return "I'm Nova, the assistant of NovaTools. In offline mode I'm a small built-in engine, so my English is basic.";
+  if (/who are you|your name/.test(t)) return "I'm Nova, the assistant of NovaTools. I'm a small home-made engine, so my English is basic.";
   return OFFLINE_NOTE_EN;
 }
 
@@ -415,6 +416,7 @@ export function reply(history) {
   if (!toks.length && lang !== 'other') return 'Tulis pesanmu dulu ya.';
   if (CRISIS.test(' ' + toks.join(' ') + ' ') || CRISIS.test(norm)) return CRISIS_REPLY;
   if (CRISIS_EN.test(norm)) return CRISIS_EN_REPLY;
+  const school = schoolReply(text); if (school) return school;
   if (lang === 'en') return englishReply(text);
   if (lang === 'other') return OFFLINE_NOTE_EN;
   if (REFUSE.test(norm)) return 'Maaf, untuk hal itu aku tidak bisa bantu karena bisa merugikan orang lain atau melanggar aturan. Kalau tujuanmu belajar keamanan akun sendiri atau edit konten, aku bisa bantu dari sisi itu.';

@@ -14,11 +14,8 @@
 Edit public/presets.json, bagian "koleksi": { "fmt": "5MB", "url": "https://..." }
 
 ## Nova AI (chat)
-Dua mode, otomatis:
-
-1. **AI online** (`netlify/functions/chat.js`): memakai Claude lewat `ANTHROPIC_API_KEY`. Paham banyak bahasa, bisa ngobrol bebas dan menemani curhat. Perlu key yang valid dan saldo kredit.
-2. **Mesin lokal** (`src/nova-brain.js`): dipakai kalau key kosong, ditolak, atau server error. Tanpa internet/API. Hanya paham Indonesia dan Inggris dasar, tapi tetap bisa menjawab soal NovaTools, caption, ide konten, hitungan.
-
-Mode aktif ditampilkan di bawah judul menu Nova AI. Jika AI online gagal, alasan singkatnya tampil di sana, dan detailnya ada di Netlify > Logs > Functions > chat.
-
-Menambah pengetahuan mesin lokal: tambah satu objek di `INTENTS` pada `src/nova-brain.js`.
+Mesin buatan sendiri, tanpa API key dan tanpa model luar (`src/nova-brain.js`, `src/nova-school.js`).
+- Matematika: hitungan, persen, persamaan linear dan kuadrat, luas/keliling bangun datar.
+- Pengetahuan sekolah: hanya yang ada di `FACTS`. Tambah baris untuk menambah materi.
+- Bahasa: Indonesia; Inggris dasar; Arab, Rusia, Thai (sapaan, hitungan, sebagian fakta); Mandarin, Jepang, Korea (sapaan, hitungan).
+- Belajar: `ajari: pertanyaan = jawaban` (tersimpan di browser masing-masing).

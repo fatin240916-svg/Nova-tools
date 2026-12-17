@@ -299,7 +299,7 @@ $('#tg').onchange = (e) => { store.set('nova:tg', e.target.value); renderStore()
 /* ---------- Nova AI (chat) ---------- */
 let chat = [], chatBusy = false;
 const chatKey = () => 'nova:chat:' + me();
-const HELLO = 'Halo, aku Nova! Kamu bisa ngobrol santai, curhat, tanya cara pakai tools, atau minta caption dan ide konten. Pakai bahasa apa pun yang nyaman buat kamu. Mau mulai dari mana?';
+const HELLO = 'Halo, aku Nova! Kamu bisa ngobrol santai, curhat, tanya cara pakai tools, atau minta caption dan ide konten. Bisa juga tanya soal sekolah, atau ajari aku: "ajari: pertanyaan = jawaban". Mau mulai dari mana?';
 function bubble(role, text) { const d = document.createElement('div'); d.className = 'msg ' + role; d.textContent = text; const c = $('#chat'); c.appendChild(d); c.scrollTop = c.scrollHeight; return d; }
 function initChat() {
   chat = jget(chatKey(), []); const c = $('#chat'); c.innerHTML = '';
@@ -310,32 +310,7 @@ function initChat() {
   });
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-let aiOnline = null; // null = belum dicoba, false = server AI tidak tersedia (pakai mesin lokal)
-const setAiNote = (online, why) => { const e = $('#amode'); if (e) { e.textContent = online ? 'Mode: AI online, banyak bahasa' : 'Mode offline: Indonesia dan Inggris dasar' + (why ? ' (' + why + ')' : ''); } };
-
-// Jawaban dari server AI (Claude), streaming. Melempar error bila server memberi tahu agar pakai mesin lokal.
-async function askServer(out) {
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 30000);
-  try {
-    const r = await fetch('/api/chat', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token() }, body: JSON.stringify({ messages: chat }) });
-    if (r.status === 401) { logout(); throw new Error('Sesi habis, silakan masuk lagi.'); }
-    if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.error || 'AI gagal merespons.'); e.fallback = true; e.status = r.status; throw e; }
-    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', got = '';
-    for (;;) {
-      const { done, value } = await rd.read(); if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const parts = buf.split('\n\n'); buf = parts.pop();
-      for (const ev of parts) {
-        const line = ev.split('\n').find((l) => l.startsWith('data: ')); if (!line) continue;
-        try { const j = JSON.parse(line.slice(6)); if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') { got += j.delta.text; out.textContent = got; $('#chat').scrollTop = $('#chat').scrollHeight; } } catch { /* abaikan */ }
-      }
-    }
-    if (!got) { const e = new Error('Jawaban kosong.'); e.fallback = true; throw e; }
-    return got;
-  } finally { clearTimeout(timer); }
-}
-
-// Mesin lokal Nova: tanpa server, dipakai saat AI online tidak tersedia.
+// Mesin Nova buatan sendiri: jalan di browser.
 async function askLocal(out) {
   const got = novaReply(chat);
   await wait(250 + Math.min(500, got.length));
@@ -350,16 +325,7 @@ async function sendChat(text) {
   chat.push({ role: 'user', content: text }); bubble('me', text);
   const out = bubble('ai', '…'); let got = '';
   try {
-    if (aiOnline !== false) {
-      try { got = await askServer(out); aiOnline = true; setAiNote(true); }
-      catch (e) {
-        if (!e.fallback && e.name !== 'AbortError' && !(e instanceof TypeError)) throw e;
-        if (e.status === 501) aiOnline = false; // key belum diisi: jangan coba lagi di sesi ini
-        setAiNote(false, e.status === 501 ? 'API key belum diisi' : e.status === 502 && e.message ? e.message : 'server AI tidak merespons');
-        out.textContent = '…'; got = '';
-      }
-    }
-    if (!got) got = await askLocal(out);
+    got = await askLocal(out);
     chat.push({ role: 'assistant', content: got }); store.set(chatKey(), JSON.stringify(chat.slice(-30)));
   } catch (e) { out.textContent = e.message || 'Maaf, ada yang error. Coba kirim ulang.'; out.style.color = 'var(--err)'; chat.pop(); }
   chatBusy = false; $('#asend').disabled = false; $('#ain').focus();
