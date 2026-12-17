@@ -32,8 +32,11 @@ function tts(text, mine) {
   if (!window.speechSynthesis || mine !== ticket) return;
   const u = new SpeechSynthesisUtterance(text.replace(/[\p{Extended_Pictographic}*_#"]/gu, '').slice(0, 500));
   const c = CHARS[cur], id = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('id'));
-  const match = id.find((v) => (c.female ? /gadis|female|wanita/i : /ardi|\bmale|pria/i).test(v.name));
-  u.lang = 'id-ID'; u.voice = match || id[0] || null; u.pitch = c.pitch;
+  const match = id.find((v) => (c.female ? /gadis|google bahasa|female|wanita/i : /ardi|andika|\bmale|pria/i).test(v.name));
+  u.lang = 'id-ID'; u.voice = match || id[0] || null; // Tidak ada suara yang jenisnya cocok: paksa lewat nada.
+  u.pitch = match ? c.pitch : c.female ? 2 : 0.6;
+  const info = box && box.querySelector('#vstat');
+  if (info) info.textContent = 'Suara: ' + (u.voice ? u.voice.name : 'bawaan') + (match ? '' : ' (perangkat tidak punya suara ' + (c.female ? 'cewe' : 'cowo') + ' Indonesia)');
   u.onstart = () => talking(true); u.onend = u.onerror = () => talking(false);
   speechSynthesis.speak(u);
 }
