@@ -1,4 +1,5 @@
 import { schoolReply } from './nova-school.js';
+import { gibberish, ngawur } from './nova-ngawur.js';
 // Nova Brain: mesin chat buatan sendiri untuk NovaTools.
 // Tanpa API key, tanpa unduh model, tanpa layanan luar. Jalan di browser maupun di server.
 //
@@ -416,6 +417,7 @@ export function reply(history) {
   if (!toks.length && lang !== 'other') return 'Tulis pesanmu dulu ya.';
   if (CRISIS.test(' ' + toks.join(' ') + ' ') || CRISIS.test(norm)) return CRISIS_REPLY;
   if (CRISIS_EN.test(norm)) return CRISIS_EN_REPLY;
+  const asal = gibberish(text); if (asal) return asal;
   const school = schoolReply(text); if (school) return school;
   if (lang === 'en') return englishReply(text);
   if (lang === 'other') return OFFLINE_NOTE_EN;
@@ -461,6 +463,7 @@ export function reply(history) {
     const m = findMood(toks);
     if (m && toks.length <= 3) return genCaption(m, MOODS[m].lines.filter((l) => seenText(history).includes(l)));
     if (top && top.s >= 1.5 && top.it.a && !top.it.gen) return render(top.it.a);
+    const aneh = ngawur(text); if (aneh) return aneh;
     const base = pick(FALLBACKS);
     const hint = c.slice(0, 2).map((x) => x.it.id).filter((id) => !['halo', 'makasih'].includes(id));
     return base + (hint.length ? `\n\n(Mungkin maksudmu soal: ${hint.join(' atau ')}?)` : '');

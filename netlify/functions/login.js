@@ -17,8 +17,6 @@ export default async (request) => {
   const users = getUsers();
 
   if (body.register) {
-    const code = process.env.INVITE_CODE || '';
-    if (code && !safeEqual(code, body.invite || '')) { await sleep(700); return json({ error: 'Kode undangan salah.' }, 403); }
     if (!/^[a-z0-9_]{3,20}$/.test(key)) return json({ error: 'Username 3-20 karakter: huruf, angka, atau _.' }, 400);
     if (pw.length < 8 || pw.length > 72) return json({ error: 'Password minimal 8 karakter (maksimal 72).' }, 400);
     if (Object.hasOwn(users, key)) return json({ error: 'Username sudah dipakai.' }, 409);

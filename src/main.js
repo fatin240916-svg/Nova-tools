@@ -40,7 +40,7 @@ $('#lgo').onclick = async () => {
   if (!u || !p) { e.textContent = 'Isi username dan password.'; return; }
   b.disabled = true; e.textContent = '';
   try {
-    const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: u, password: p, register: regMode, invite: $('#inv').value.trim() }) });
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: u, password: p, register: regMode }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Login gagal. Pastikan server API berjalan.');
     store.set('nova:token', j.token); enter(j.user);
@@ -52,7 +52,6 @@ $('#out').onclick = logout;
 let regMode = false;
 $('#lreg').onclick = () => {
   regMode = !regMode;
-  $('#invbox').classList.toggle('hidden', !regMode);
   $('#lgo').textContent = regMode ? 'Buat akun' : 'Masuk';
   $('#lreg').textContent = regMode ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar';
   $('#lerr').textContent = '';
