@@ -1,5 +1,6 @@
 import { initProfile } from './profile.js';
-import { reply as novaReply, SUGGESTIONS } from './nova-brain.js';
+import { reply as novaReply } from './nova-brain.js';
+import { initAvatar, speak, stopVoice } from './avatar.js';
 import './style.css';
 import { upscaleImage } from './upscale.js';
 
@@ -303,10 +304,7 @@ function bubble(role, text) { const d = document.createElement('div'); d.classNa
 function initChat() {
   chat = jget(chatKey(), []); const c = $('#chat'); c.innerHTML = '';
   bubble('ai', HELLO); chat.forEach((m) => bubble(m.role === 'user' ? 'me' : 'ai', m.content));
-  const chips = $('#aichips'); if (chips.children.length) return;
-  SUGGESTIONS.forEach((t) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => sendChat(t); chips.appendChild(b);
-  });
+  initAvatar(sendChat);
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Mesin Nova buatan sendiri: jalan di browser.
@@ -315,6 +313,7 @@ async function askLocal(out) {
   await wait(250 + Math.min(500, got.length));
   for (let i = 0; i < got.length; i += 4) { out.textContent = got.slice(0, i + 4); $('#chat').scrollTop = $('#chat').scrollHeight; await wait(12); }
   out.textContent = got;
+  speak(got);
   return got;
 }
 
@@ -331,7 +330,7 @@ async function sendChat(text) {
 }
 $('#asend').onclick = () => sendChat($('#ain').value);
 $('#ain').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat($('#ain').value); } });
-$('#aclr').onclick = () => { store.del(chatKey()); chat = []; initChat(); };
+$('#aclr').onclick = () => { stopVoice(); store.del(chatKey()); chat = []; initChat(); };
 
 /* ---------- Tools tambahan ---------- */
 $('#tchips').onclick = (e) => {

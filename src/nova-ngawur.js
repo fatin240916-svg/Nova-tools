@@ -22,8 +22,13 @@ export function gibberish(text) {
 // Dipakai saat tidak ada topik yang cocok.
 export function ngawur(text) {
   const t = text.toLowerCase();
+  const s = t.trim();
+  if (/\b(nyawit|ngaco|ngelantur|halu|gila|gaje|gj|aneh|random|error lu|rusak lu)\b/.test(s)) return pick(['Wkwk nggak nyawit kok, cuma otakku memang masih kecil. Lu sendiri lagi gabut ya?', 'Kayaknya iya, dikit 😅 Coba tes lagi pakai pertanyaan lain.', 'Santai, aku masih waras versi bot. Mau ngobrol apa nih?']);
+  if (/\b(bego|bodoh|tolol|goblok|dongo|lemot|payah)\b/.test(s)) return 'Maaf ya kalau jawabanku ngeselin. Aku memang bot sederhana. Coba sebut maunya apa, aku usahakan.';
+  // Satu kata yang tidak dikenali: kemungkinan ketikan asal.
+  if (/^[a-z]{5,}$/.test(s)) return pick([`"${s}" itu apa ya? Aku belum pernah dengar. Kepencet, atau ada artinya?`, `Hmm, "${s}"... mantra baru? Coba jelasin maksudnya.`]);
   const tanya = /\?|^(apa|kenapa|mengapa|bisa|kok|emang|apakah|gimana|bagaimana|siapa|kapan|di ?mana|berapa)\b/.test(t.trim());
-  if (!tanya) return null;
+  if (!tanya) return pick(['Oh gitu? Terusin dong, maksudnya gimana?', 'Aku belum nyambung nih, hehe. Bisa dijelasin dikit?', 'Menarik. Ini lagi bercanda atau ada yang mau ditanyain?']);
   if (/^\s*(kenapa|mengapa|kok)\b/.test(t)) return 'Jujur aku nggak tahu kenapanya, dan aku nggak mau ngarang. Teorimu sendiri apa?';
   if (/^\s*(bisa|emang|apakah)\b/.test(t)) return 'Hmm, pertanyaan unik. Aku nggak bisa memastikan. Konteksnya gimana?';
   return pick(['Pertanyaannya di luar nalar bot kecil kayak aku. Maksudmu yang mana, bisa diperjelas?', 'Aku belum punya jawaban yang benar buat itu. Kalau soal edit video, preset, atau hitungan, aku lebih jago.']);

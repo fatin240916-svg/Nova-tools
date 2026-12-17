@@ -418,6 +418,7 @@ export function reply(history) {
   if (CRISIS.test(' ' + toks.join(' ') + ' ') || CRISIS.test(norm)) return CRISIS_REPLY;
   if (CRISIS_EN.test(norm)) return CRISIS_EN_REPLY;
   const asal = gibberish(text); if (asal) return asal;
+  if (/(cara|gimana|bagaimana).*(pakai|pake|make|menggunakan).*(web|website|situs|aplikasi|ini)|fitur(nya)? apa|bisa apa (aja|saja)/.test(norm + ' ' + text.toLowerCase())) return 'Cara pakai NovaTools, pilih menu di bawah:\n1. Preset: cari dan import preset Alight Motion.\n2. Foto HD: pilih foto, pilih kualitas, lalu download.\n3. Upload: siapkan video biar tetap tajam.\n4. Download: tempel link TikTok.\n5. AI: ngobrol lewat ketikan atau tombol Bicara.\n6. Tools: kompres foto, QR, dan lainnya.';
   const school = schoolReply(text); if (school) return school;
   if (lang === 'en') return englishReply(text);
   if (lang === 'other') return OFFLINE_NOTE_EN;
