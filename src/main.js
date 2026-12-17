@@ -1,3 +1,4 @@
+import { initTools200 } from './tools200.js';
 import { initProfile } from './profile.js';
 import { reply as novaReply } from './nova-brain.js';
 import './style.css';
@@ -428,3 +429,5 @@ $('#pin2').onchange = async (e) => {
   if (!token()) return;
   try { const r = await fetch('/api/login', { headers: { authorization: 'Bearer ' + token() } }); if (r.ok) enter((await r.json()).user); else store.del('nova:token'); } catch { /* server tidak terjangkau */ }
 })();
+
+initTools200(document.querySelector('#p-tools .card'));
