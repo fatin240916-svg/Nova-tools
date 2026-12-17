@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mlc-ai/web-llm": "0.2.89",
+    "@netlify/blobs": "11.1.12",
     "@tensorflow/tfjs": "4.11.0",
     "@upscalerjs/esrgan-slim": "1.0.0",
     "@upscalerjs/esrgan-thick": "1.0.0",

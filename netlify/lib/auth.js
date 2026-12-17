@@ -1,10 +1,14 @@
 import crypto from 'node:crypto';
 
-const secret = () => process.env.AUTH_SECRET || 'ganti-secret-ini-di-netlify';
+const secret = () => {
+  const s = process.env.AUTH_SECRET || '';
+  if (s.length < 16) throw new Error('AUTH_SECRET belum diisi (minimal 16 karakter).');
+  return s;
+};
 const hmac = (s) => crypto.createHmac('sha256', secret()).update(s).digest('base64url');
 
 export function getUsers() {
-  const raw = process.env.USERS || 'admin:admin123';
+  const raw = process.env.USERS || '';
   const map = {};
   raw.split(',').forEach((p) => {
     const i = p.indexOf(':');
@@ -25,7 +29,7 @@ export function sign(user) {
 }
 
 export function verify(token) {
-  if (!token || !token.includes('.')) return null;
+  if (!token || !token.includes('.') || (process.env.AUTH_SECRET || '').length < 16) return null;
   const [p, s] = token.split('.');
   if (!safeEqual(s, hmac(p))) return null;
   try {
@@ -48,4 +52,9 @@ export const json = (obj, status = 200) =>
 export function guard(request) {
   const u = authUser(request);
   return u ? { user: u } : { fail: json({ error: 'Belum login atau sesi habis.' }, 401) };
+}
+
+// Password akun daftar disimpan sebagai hash scrypt, bukan teks asli.
+export function hashPassword(pw, salt = crypto.randomBytes(16).toString('hex')) {
+  return { salt, hash: crypto.scryptSync(String(pw), salt, 32).toString('hex') };
 }

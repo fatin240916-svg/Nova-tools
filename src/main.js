@@ -1,3 +1,5 @@
+import { initProfile } from './profile.js';
+import { localAI, localReply } from './ai.js';
 import './style.css';
 import { upscaleImage } from './upscale.js';
 
@@ -31,14 +33,14 @@ function logout() { store.del('nova:token'); $('#app').classList.add('hidden'); 
 function enter(u) {
   store.set('nova:user', u);
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#who').textContent = u;
-  showTab(location.hash.slice(1) || 'preset'); renderStore(); renderHist(); initPreset(); initChat();
+  initProfile(api, u); showTab(location.hash.slice(1) || 'preset'); renderStore(); renderHist(); initPreset(); initChat();
 }
 $('#lgo').onclick = async () => {
   const u = $('#usr').value.trim(), p = $('#pw').value, e = $('#lerr'), b = $('#lgo');
   if (!u || !p) { e.textContent = 'Isi username dan password.'; return; }
   b.disabled = true; e.textContent = '';
   try {
-    const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) });
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: u, password: p, register: regMode, invite: $('#inv').value.trim() }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Login gagal. Pastikan server API berjalan.');
     store.set('nova:token', j.token); enter(j.user);
@@ -47,6 +49,14 @@ $('#lgo').onclick = async () => {
 };
 ['#usr', '#pw'].forEach((i) => $(i).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lgo').click(); }));
 $('#out').onclick = logout;
+let regMode = false;
+$('#lreg').onclick = () => {
+  regMode = !regMode;
+  $('#invbox').classList.toggle('hidden', !regMode);
+  $('#lgo').textContent = regMode ? 'Buat akun' : 'Masuk';
+  $('#lreg').textContent = regMode ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar';
+  $('#lerr').textContent = '';
+};
 
 /* ---------- tab ---------- */
 const TABS = ['preset', 'foto', 'bypass', 'dl', 'ai', 'tools', 'store', 'hist'];
@@ -305,16 +315,21 @@ async function sendChat(text) {
   chat.push({ role: 'user', content: text }); bubble('me', text);
   const out = bubble('ai', '…'); let got = '';
   try {
-    const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token() }, body: JSON.stringify({ messages: chat }) });
-    if (!r.ok) { const j = await r.json().catch(() => ({})); if (r.status === 401) logout(); throw new Error(j.error || 'AI gagal merespons.'); }
-    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
-    for (;;) {
-      const { done, value } = await rd.read(); if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const parts = buf.split('\n\n'); buf = parts.pop();
-      for (const ev of parts) {
-        const line = ev.split('\n').find((l) => l.startsWith('data: ')); if (!line) continue;
-        try { const j = JSON.parse(line.slice(6)); if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') { got += j.delta.text; out.textContent = got; $('#chat').scrollTop = $('#chat').scrollHeight; } } catch { /* abaikan */ }
+    const ai = await localAI((t) => { out.textContent = t; $('#chat').scrollTop = $('#chat').scrollHeight; });
+    if (ai) {
+      got = await localReply(ai, chat, (t) => { out.textContent = t; $('#chat').scrollTop = $('#chat').scrollHeight; });
+    } else {
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token() }, body: JSON.stringify({ messages: chat }) });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); if (r.status === 401) logout(); throw new Error(j.error || 'AI gagal merespons.'); }
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split('\n\n'); buf = parts.pop();
+        for (const ev of parts) {
+          const line = ev.split('\n').find((l) => l.startsWith('data: ')); if (!line) continue;
+          try { const j = JSON.parse(line.slice(6)); if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') { got += j.delta.text; out.textContent = got; $('#chat').scrollTop = $('#chat').scrollHeight; } } catch { /* abaikan */ }
+        }
       }
     }
     if (!got) throw new Error('Jawaban kosong, coba lagi.');
