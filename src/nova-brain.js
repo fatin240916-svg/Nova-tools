@@ -358,6 +358,52 @@ function render(a) { return typeof a === 'function' ? a() : Array.isArray(a) ? p
 
 const FALLBACKS = ['Aku belum menangkap maksudmu. Coba tulis dengan kata lain, atau sebut topiknya: preset, Foto HD, upload HD, download, tools, caption, hook, atau ide konten.', 'Hmm, itu di luar yang aku kuasai. Aku bot kecil buatan sendiri, jadi paling jago soal NovaTools, caption, ide konten, dan hitungan. Mau coba salah satunya?'];
 
+
+/* ---------------------------------------------------------------- bahasa (mode offline) */
+// Mode offline hanya paham Indonesia dan Inggris dasar. Bahasa lain dikenali supaya Nova jujur,
+// bukan menjawab ngawur. Pemahaman banyak bahasa ada di mode AI online (lihat netlify/functions/chat.js).
+const STOP = {
+  id: 'yang dan di ke aku kamu tidak apa gimana ini itu untuk dengan saja bisa mau sudah belum juga dari ada cara kenapa banget lagi nya',
+  en: 'the is are you your am to and of what how hello thanks my me can do not feel was have this that with for it in on please help want need very sad',
+  es: 'el la los las que de en un una es por para con no estoy quiero hola gracias como esta muy yo tu',
+  fr: 'le la les des une est pas pour avec je suis tu vous bonjour merci comment tres mon ma que',
+  de: 'der die das und ist nicht ich du sie mit fur ein eine wie hallo danke bin sehr kann',
+  pt: 'o a os as que de em um uma nao para com eu voce ola obrigado como estou muito tenho',
+  it: 'il lo la gli che di un una non per con io tu ciao grazie come sono molto ho',
+  tr: 've bir bu icin ben sen merhaba tesekkurler nasil cok degil ile ne',
+  nl: 'de het een en is niet ik je jij met voor hallo dank hoe ben zeer kan',
+};
+for (const k of Object.keys(STOP)) STOP[k] = new Set(STOP[k].split(' '));
+const NONLATIN = /[\u0370-\u03ff\u0400-\u052f\u0590-\u06ff\u0700-\u08ff\u0900-\u0dff\u0e00-\u0eff\u0f00-\u109f\u10a0-\u10ff\u1100-\u11ff\u1200-\u139f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
+export function detectLang(text) {
+  if (NONLATIN.test(text)) return 'other';
+  const w = normalize(text).replace(/[^a-z ]+/g, ' ').split(' ').filter(Boolean);
+  if (!w.length) return 'id';
+  const hit = {};
+  for (const [l, set] of Object.entries(STOP)) hit[l] = w.filter((x) => set.has(x)).length;
+  const best = Object.entries(hit).sort((a, b) => b[1] - a[1])[0];
+  if (!best || best[1] === 0) return 'id';
+  if (hit.id >= best[1]) return 'id';
+  return best[0] === 'en' ? 'en' : 'other';
+}
+
+const OFFLINE_NOTE_EN = 'I can only chat in Indonesian and basic English while the AI server is offline. Connect the AI (set ANTHROPIC_API_KEY) and I can chat in many languages. Maaf, saat ini aku hanya paham Bahasa Indonesia dan sedikit Inggris.';
+const CRISIS_EN = /(kill myself|suicide|suicidal|want to die|end my life|end it all|self.?harm|hurt myself|better off dead)/;
+const CRISIS_EN_REPLY = "I'm really sorry you're hurting this much, and you don't have to face it alone. Please reach out to someone you trust right now, or contact your local emergency number or a crisis line (in Indonesia: 119 ext 8 or 112). I'm here if you want to keep talking.";
+
+function englishReply(text) {
+  const t = normalize(text);
+  if (CRISIS_EN.test(t)) return CRISIS_EN_REPLY;
+  if (/\b(hello|hi|hey)\b/.test(t)) return pick(['Hi! I\'m Nova. How can I help today?', 'Hello! Want help with presets, HD photos, captions, or just to chat?']);
+  if (/how are you/.test(t)) return 'Doing great, thanks for asking! How are you?';
+  if (/\b(thanks|thank you)\b/.test(t)) return "You're welcome!";
+  if (/\b(sad|tired|stress|stressed|lonely|anxious|upset|angry|depressed)\b/.test(t)) return "That sounds really heavy, and I'm glad you said it out loud. Do you want to tell me what's been going on? Talking to someone you trust can help too.";
+  if (/\b(bye|goodbye)\b/.test(t)) return 'Bye! Take care.';
+  if (/who are you|your name/.test(t)) return "I'm Nova, the assistant of NovaTools. In offline mode I'm a small built-in engine, so my English is basic.";
+  return OFFLINE_NOTE_EN;
+}
+
 /* ---------------------------------------------------------------- API utama */
 // history: [{role:'user'|'assistant', content}], pesan terakhir adalah pesan user yang akan dijawab.
 export function reply(history) {
@@ -365,9 +411,12 @@ export function reply(history) {
   const text = String((last && last.content) || '').slice(0, 1000);
   const norm = normalize(text);
   const toks = tokens(text);
-  if (!toks.length) return 'Tulis pesanmu dulu ya.';
-
+  const lang = detectLang(text);
+  if (!toks.length && lang !== 'other') return 'Tulis pesanmu dulu ya.';
   if (CRISIS.test(' ' + toks.join(' ') + ' ') || CRISIS.test(norm)) return CRISIS_REPLY;
+  if (CRISIS_EN.test(norm)) return CRISIS_EN_REPLY;
+  if (lang === 'en') return englishReply(text);
+  if (lang === 'other') return OFFLINE_NOTE_EN;
   if (REFUSE.test(norm)) return 'Maaf, untuk hal itu aku tidak bisa bantu karena bisa merugikan orang lain atau melanggar aturan. Kalau tujuanmu belajar keamanan akun sendiri atau edit konten, aku bisa bantu dari sisi itu.';
 
   const name = rememberedName(history);
