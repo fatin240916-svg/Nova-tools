@@ -90,3 +90,25 @@ nav.bar button{flex:1 0 62px}
 .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px;margin-top:14px}
 .swatches button{border:1px solid var(--line);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;background:var(--panel2)}
 .swatches i{display:block;height:56px}.swatches span{display:block;padding:6px;font-size:12px}
+
+/* Dasbor samping */
+body{padding-left:var(--side)}:root{--side:180px}
+nav.bar{top:0;bottom:0;right:auto;width:var(--side);flex-direction:column;justify-content:flex-start;gap:4px;border-top:0;border-right:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top,0px)) 8px;overflow-y:auto;z-index:6}
+nav.bar button{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;font-size:14px}
+nav.bar button.on{background:var(--panel2)}
+main{padding-bottom:40px}
+body:has(#app.hidden){padding-left:0}
+@media(max-width:720px){:root{--side:68px}nav.bar button{flex-direction:column;gap:3px;font-size:10px;padding:9px 2px}main{padding-left:8px;padding-right:8px}}
+/* Chat ala aplikasi pesan */
+.card.wa{padding:0;overflow:hidden;background:#0b141a}
+.wahead{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#202c33}
+.wahead img{width:42px;height:42px;border-radius:50%;object-fit:cover}
+.wahead b{display:block;color:#e9edef}.wahead span{font-size:12px;color:#8696a0}
+.wa .chat{margin:0;padding:14px 10px;height:58vh;max-height:58vh;gap:4px;background:#0b141a radial-gradient(#ffffff0d 1px,transparent 1px) 0 0/18px 18px}
+.wa .msg{max-width:82%;padding:7px 10px 5px;border:0;border-radius:8px;background:#202c33;color:#e9edef}
+.wa .msg.me{background:#005c4b;border-bottom-right-radius:2px}.wa .msg.ai{border-bottom-left-radius:2px}
+.wa .msg::after{content:attr(data-t);display:block;text-align:right;font-size:10px;color:#ffffff80;margin-left:24px}
+.wa .chatrow{padding:8px;margin:0;background:#202c33;align-items:center}
+.wa .chatrow .inp{border-radius:22px;background:#2a3942;border:0}
+.wa .chatrow .btn{border-radius:50%;width:44px;height:44px;padding:0;background:#00a884;flex:0 0 44px;justify-content:center}
+.wa #amode:empty{display:none}.wa .row{padding:0 8px 8px;margin:0;background:#202c33}

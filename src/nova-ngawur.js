@@ -52,6 +52,14 @@ export function absurd(text) {
   m = /^(?:bisa(?:kah)?|boleh(?:kah)?|emang|apakah|apa)\s+(?:(?:ga|gak|nggak)\s+)?(.+?\b(?:bisa|jadi|punya|makan|terbang|ngomong|tidur|nikah|sekolah|kerja|berenang)\b.*)/.exec(t)
     || /^(.+?\b(?:bisa|jadi)\b.+?)\s+(?:ga|gak|nggak)\??$/.exec(t);
   if (m) return `${bersih(m[1])}? ${pick(['Di dunia nyata kayaknya nggak, tapi di dunia ngawur BISA BANGET', 'Secara teori konyol: bisa, asal punya ordal', 'Belum pernah kejadian, mungkin karena belum ada yang nyoba serius'])}. Syaratnya cuma satu: ${pick(['jangan ngantuk pas pelantikan', 'fotonya harus estetik', 'restu ketua RT', 'kuat mental baca komentar netizen'])}.`;
+  m = /^(?:gimana|bagaimana) rasanya\s+(.+)/.exec(t);
+  if (m) return `Rasanya ${bersih(m[1])}? Menurutku kayak ${pick(['makan es krim di dalam oven', 'dikejar angsa sambil bawa kue', 'bangun tidur dikira Senin padahal Minggu', 'nginjek lego tapi legonya minta maaf'])}. Kamu pernah nyoba?`;
+  m = /^(?:gimana|bagaimana)(?: cara(?:nya)?)?\s+(.+)/.exec(t);
+  if (m && /\b(cara|jadi|terbang|nikah)\b/.test(t)) return `Tutorial ngawur ${bersih(m[1])}: 1) tarik napas, 2) ${pick(['minta restu kucing tetangga', 'pakai kaos kaki keberuntungan', 'teriak "aku siap" tiga kali', 'daftar dulu ke ketua RT'])}, 3) berharap. Tingkat keberhasilan: mendekati nol tapi seru.`;
+  m = /^siapa(?:kah)?\s+(.+)/.exec(t);
+  if (m && !/kamu|caylin/.test(t)) return `Siapa ${bersih(m[1])}? Tersangka utamaku: ${pick(['tukang bakso yang lewat jam 3 pagi', 'kucing oren', 'orang yang selalu bilang "otw" padahal baru mandi', 'mantan ketua kelas'])}. Buktinya nol, keyakinanku seratus.`;
+  m = /^(?:kapan)\s+(.+)/.exec(t);
+  if (m) return `${bersih(m[1])} kapan? Ramalanku: ${pick(['habis lebaran monyet', 'pas cicilan kucing lunas', 'hari Kamis, tapi nggak tahu Kamis yang mana', 'begitu WiFi tetangga nggak dikunci'])}.`;
   m = /^(?:kenapa|knp|mengapa|kok)\s+(.+)/.exec(t);
   if (m) return `Kenapa ${bersih(m[1])}? Versi ngawurku: karena ${pick(SEBAB)}. Jangan dikutip buat tugas sekolah ya.`;
   return null;

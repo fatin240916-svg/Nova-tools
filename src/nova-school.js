@@ -1,4 +1,4 @@
-// Nova School: mesin aturan buatan sendiri (tanpa API, tanpa model luar).
+// Caylin School: mesin aturan buatan sendiri (tanpa API, tanpa model luar).
 // Tambah pelajaran: tambah satu baris di FACTS.
 const L = ['id', 'en', 'ar', 'ru', 'th', 'zh', 'ja', 'ko'];
 

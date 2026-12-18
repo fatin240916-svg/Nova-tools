@@ -7,6 +7,11 @@ const G = {
   Kecepatan: { 'm/s': 1, 'km/jam': 1 / 3.6, mph: 0.44704, knot: 0.514444 },
   Luas: { 'cm²': 0.0001, 'm²': 1, are: 100, hektar: 10000, 'km²': 1e6 },
   Volume: { ml: 0.001, liter: 1, 'm³': 1000, 'galon US': 3.785411784, sendok_makan: 0.015 },
+  Energi: { J: 1, kJ: 1000, kal: 4.184, kkal: 4184, Wh: 3600, kWh: 3.6e6 },
+  Tekanan: { Pa: 1, kPa: 1000, bar: 1e5, atm: 101325, psi: 6894.757, mmHg: 133.322 },
+  Daya: { watt: 1, kW: 1000, HP: 745.6999, PK: 735.49875 },
+  Sudut: { derajat: Math.PI / 180, radian: 1, gradian: Math.PI / 200, putaran: 2 * Math.PI },
+  Frekuensi: { Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9 },
 };
 const TEMP = { Celsius: [(v) => v, (v) => v], Fahrenheit: [(v) => (v - 32) / 1.8, (v) => v * 1.8 + 32], Kelvin: [(v) => v - 273.15, (v) => v + 273.15] };
 const num = (s) => { const n = Number(String(s).trim().replace(',', '.')); if (!String(s).trim() || !Number.isFinite(n)) throw new Error('Masukkan angka.'); return n; };
@@ -47,6 +52,30 @@ for (const [g, units] of Object.entries(G)) for (const [a, x] of Object.entries(
 for (const [a, [toC]] of Object.entries(TEMP)) for (const [b, [, fromC]] of Object.entries(TEMP)) {
   if (a !== b) TOOLS.push({ name: `Suhu: ${a} ke ${b}`, run: (s) => `${fmt(fromC(toC(num(s))))} ${b}` });
 }
+
+// Kalkulator: isi angka dipisah spasi atau titik koma.
+const CALC = [
+  ['Diskon (harga persen)', 2, (h, p) => h - (h * p) / 100], ['Harga + pajak (harga persen)', 2, (h, p) => h + (h * p) / 100],
+  ['Persen dari angka (persen angka)', 2, (p, n) => (p * n) / 100], ['Berapa persen (bagian total)', 2, (a, b) => (a / b) * 100],
+  ['Naik turun persen (awal akhir)', 2, (a, b) => ((b - a) / a) * 100], ['Patungan (total orang)', 2, (t, n) => t / n],
+  ['Luas persegi panjang (p l)', 2, (p, l) => p * l], ['Keliling persegi panjang (p l)', 2, (p, l) => 2 * (p + l)],
+  ['Luas segitiga (alas tinggi)', 2, (a, t) => (a * t) / 2], ['Sisi miring (a b)', 2, (a, b) => Math.hypot(a, b)],
+  ['Luas lingkaran (jari-jari)', 1, (r) => Math.PI * r * r], ['Keliling lingkaran (jari-jari)', 1, (r) => 2 * Math.PI * r],
+  ['Volume balok (p l t)', 3, (p, l, t) => p * l * t], ['Volume tabung (jari-jari tinggi)', 2, (r, t) => Math.PI * r * r * t],
+  ['Volume bola (jari-jari)', 1, (r) => (4 / 3) * Math.PI * r ** 3], ['Akar kuadrat', 1, Math.sqrt], ['Pangkat (angka pangkat)', 2, (a, b) => a ** b],
+  ['Ukuran video MB (detik Mbps)', 2, (d, m) => (d * m) / 8], ['Bitrate Mbps (MB detik)', 2, (mb, d) => (mb * 8) / d],
+  ['Lama unduh detik (MB Mbps)', 2, (mb, m) => (mb * 8) / m], ['Durasi per frame ms (fps)', 1, (f) => 1000 / f],
+  ['Tinggi video 16:9 (lebar)', 1, (w) => (w * 9) / 16], ['Tinggi video 9:16 (lebar)', 1, (w) => (w * 16) / 9],
+];
+for (const [name, n, f] of CALC) TOOLS.push({ name: 'Hitung: ' + name, run: (s) => {
+  const a = s.trim().split(/[\s;]+/);
+  if (a.length !== n) throw new Error('Butuh ' + n + ' angka.');
+  const r = f(...a.map(num));
+  if (!Number.isFinite(r)) throw new Error('Angka itu tidak bisa dihitung.');
+  return fmt(r);
+} });
+const list2 = (s) => s.split(/[\s;]+/).filter(Boolean).map(num);
+for (const [name, f] of [['Jumlah', (a) => a.reduce((x, y) => x + y, 0)], ['Rata-rata', (a) => a.reduce((x, y) => x + y, 0) / a.length], ['Terbesar', (a) => Math.max(...a)], ['Terkecil', (a) => Math.min(...a)]]) TOOLS.push({ name: 'Daftar angka: ' + name, run: (s) => fmt(f(list2(s))) });
 
 export function initTools200(card) {
   if (!card) return;

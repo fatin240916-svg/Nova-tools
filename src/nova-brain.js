@@ -1,6 +1,6 @@
 import { schoolReply } from './nova-school.js';
 import { gibberish, ngawur, absurd } from './nova-ngawur.js';
-// Nova Brain: mesin chat buatan sendiri untuk NovaTools.
+// Caylin Brain: mesin chat buatan sendiri untuk NovaTools.
 // Tanpa API key, tanpa unduh model, tanpa layanan luar. Jalan di browser maupun di server.
 //
 // Cara kerja:
@@ -247,8 +247,8 @@ const INTENTS = [
     a: 'Cara download dari TikTok:\n1. Salin link video TikTok.\n2. Buka menu Download, tekan Tempel.\n3. Tekan Ambil Video, lalu pilih: video tanpa watermark, MP3, atau foto slide.\n\nKalau gagal: pastikan link-nya lengkap (bukan hanya teks caption) dan videonya tidak privat atau sudah dihapus.' },
   { id: 'tools', k: [['qr code', 5], ['qr', 4], ['palet warna', 5], ['palet', 4], ['ambil frame', 5], ['frame video', 4], ['video ke audio', 5], ['wav', 4], ['kompres foto', 5], ['kompres', 3], ['resize', 3], ['ubah ukuran', 3], ['tools', 3], ['alat', 1]],
     a: 'Menu Tools berisi:\n- Kompres dan ubah ukuran foto\n- Pembuat QR Code\n- Ambil frame dari video\n- Video ke audio (WAV)\n- Palet warna dari foto\n\nSemuanya jalan di browser kamu, filenya tidak dikirim ke server.' },
-  { id: 'store', k: [['store', 4], ['toko', 3], ['order', 3], ['layanan digital', 4], ['histori', 4], ['riwayat', 4], ['history', 4]],
-    a: 'Store berisi layanan digital yang bisa kamu pesan, dan Histori menyimpan aktivitas yang pernah kamu lakukan di NovaTools (tersimpan di perangkatmu). Buka lewat menu bawah atau samping.' },
+  { id: 'histori', k: [['histori', 4], ['riwayat', 4], ['history', 4]],
+    a: 'Histori menyimpan aktivitas yang pernah kamu lakukan di NovaTools (tersimpan di perangkatmu). Buka lewat menu bawah atau samping.' },
   { id: 'akun', k: [['lupa password', 5], ['ganti password', 5], ['daftar akun', 4], ['buat akun', 4], ['login', 4], ['masuk akun', 4], ['kode undangan', 5], ['username', 3], ['akun', 2], ['password', 3], ['sesi habis', 4], ['logout', 3]],
     a: 'Soal akun:\n- Daftar memerlukan username 3 sampai 20 karakter (huruf kecil, angka, atau _) dan password minimal 8 karakter.\n- Kalau diminta kode undangan, itu dari pemilik situs.\n- Kalau "Sesi habis", cukup masuk lagi.\n\nUntuk lupa password, hubungi pemilik situs karena belum ada fitur reset otomatis.' },
   { id: 'masalah', k: [['tidak jalan', 4], ['error', 4], ['gagal', 4], ['tidak bisa', 3], ['lemot', 4], ['lambat', 4], ['macet', 3], ['hang', 3], ['bug', 3], ['rusak', 3], ['tidak muncul', 4], ['loading', 3], ['stuck', 3]],
@@ -260,9 +260,9 @@ const INTENTS = [
   { id: 'apa-bisa', k: [['kamu bisa apa', 5], ['bisa apa', 5], ['fitur kamu', 4], ['bantu apa', 4], ['menu bantuan', 4], ['bantu', 2], ['tolong', 2], ['help', 3], ['bantuan', 3], ['fungsi kamu', 4]],
     a: 'Aku bisa bantu:\n- Cara pakai semua menu (Preset, Foto HD, Upload HD, Download, Tools)\n- Buat caption, hook, dan ide konten\n- Tips edit Alight Motion dan upload yang tajam\n- Hitung cepat dan estimasi ukuran video\n- Ngobrol santai, lempar koin, pilihkan A atau B, kasih jokes\n\nCoba: "caption galau", "ide konten gaming", "hook tentang kopi", atau "ukuran video 60 detik 20 Mbps".' },
   { id: 'siapa', k: [['siapa kamu', 5], ['kamu siapa', 5], ['nama kamu', 5], ['kamu ai', 4], ['kamu bot', 4], ['kamu manusia', 4], ['kamu robot', 4], ['chatgpt', 4], ['claude', 4], ['gemini', 4], ['dibuat siapa', 5], ['pembuat kamu', 5], ['siapa pembuat', 5]],
-    a: 'Aku Nova, asisten NovaTools. Aku bukan model AI raksasa: aku mesin kecil buatan sendiri yang jalan di browsermu, tanpa internet atau API key. Jadi aku jago soal NovaTools, caption, ide konten, dan hitungan, tapi untuk pengetahuan umum yang luas aku terbatas dan akan bilang kalau tidak tahu.' },
+    a: 'Aku Caylin, asisten NovaTools. Aku bukan model AI raksasa: aku mesin kecil buatan sendiri yang jalan di browsermu, tanpa internet atau API key. Jadi aku jago soal NovaTools, caption, ide konten, dan hitungan, tapi untuk pengetahuan umum yang luas aku terbatas dan akan bilang kalau tidak tahu.' },
   { id: 'halo', k: [['halo', 4]],
-    a: () => { const n = nowWIB(); return `${sapa(n.h)} Aku Nova. Mau dibantu soal preset, Foto HD, upload, caption, atau ide konten?`; } },
+    a: () => { const n = nowWIB(); return `${sapa(n.h)} Aku Caylin. Mau dibantu soal preset, Foto HD, upload, caption, atau ide konten?`; } },
   { id: 'kabar', k: [['apa kabar', 5], ['gimana kabar', 5], ['kabar kamu', 4], ['lagi apa', 4], ['sedang apa', 4], ['kamu baik', 3]],
     a: ['Baik! Siap bantu kamu. Kamu sendiri lagi ngedit apa hari ini?', 'Aman, lagi nunggu kamu nanya. Hari ini mau garap konten apa?'] },
   { id: 'makasih', k: [['makasih', 5], ['terima kasih', 5], ['mantap', 3], ['keren', 3], ['bagus', 2], ['pintar', 3], ['hebat', 3]],
@@ -362,7 +362,7 @@ const FALLBACKS = ['Aku belum menangkap maksudmu. Coba tulis dengan kata lain, a
 
 
 /* ---------------------------------------------------------------- bahasa (mode offline) */
-// Mode offline hanya paham Indonesia dan Inggris dasar. Bahasa lain dikenali supaya Nova jujur,
+// Mode offline hanya paham Indonesia dan Inggris dasar. Bahasa lain dikenali supaya Caylin jujur,
 // bukan menjawab ngawur. Pemahaman banyak bahasa ada di mode AI online (lihat netlify/functions/chat.js).
 const STOP = {
   id: 'yang dan di ke aku kamu tidak apa gimana ini itu untuk dengan saja bisa mau sudah belum juga dari ada cara kenapa banget lagi nya',
@@ -397,12 +397,12 @@ const CRISIS_EN_REPLY = "I'm really sorry you're hurting this much, and you don'
 function englishReply(text) {
   const t = normalize(text);
   if (CRISIS_EN.test(t)) return CRISIS_EN_REPLY;
-  if (/\b(hello|hi|hey)\b/.test(t)) return pick(['Hi! I\'m Nova. How can I help today?', 'Hello! Want help with presets, HD photos, captions, or just to chat?']);
+  if (/\b(hello|hi|hey)\b/.test(t)) return pick(['Hi! I\'m Caylin. How can I help today?', 'Hello! Want help with presets, HD photos, captions, or just to chat?']);
   if (/how are you/.test(t)) return 'Doing great, thanks for asking! How are you?';
   if (/\b(thanks|thank you)\b/.test(t)) return "You're welcome!";
   if (/\b(sad|tired|stress|stressed|lonely|anxious|upset|angry|depressed)\b/.test(t)) return "That sounds really heavy, and I'm glad you said it out loud. Do you want to tell me what's been going on? Talking to someone you trust can help too.";
   if (/\b(bye|goodbye)\b/.test(t)) return 'Bye! Take care.';
-  if (/who are you|your name/.test(t)) return "I'm Nova, the assistant of NovaTools. I'm a small home-made engine, so my English is basic.";
+  if (/who are you|your name/.test(t)) return "I'm Caylin, the assistant of NovaTools. I'm a small home-made engine, so my English is basic.";
   return OFFLINE_NOTE_EN;
 }
 
@@ -427,7 +427,7 @@ export function reply(history) {
   const konyol = absurd(text); if (konyol) return konyol;
   const name = rememberedName(history);
   const intro = /\b(?:nama (?:aku|saya|gue|gw)(?: adalah)?|panggil aku)\s+([a-z]{2,15})\b/i.exec(text);
-  if (intro) return `Salam kenal, ${cap(intro[1].toLowerCase())}! Aku Nova. Mau dibantu apa hari ini?`;
+  if (intro) return `Salam kenal, ${cap(intro[1].toLowerCase())}! Aku Caylin. Mau dibantu apa hari ini?`;
 
   // Alat hitung & estimasi
   const size = tryVideoSize(text); if (size) return size;
@@ -475,7 +475,7 @@ export function reply(history) {
   if (it.gen) return runGen(it.gen, toks, history, null, text);
   if (WHAT.test(norm) && it.what) return it.what;
   let out = render(it.a);
-  if (it.id === 'halo' && name) out = out.replace('Aku Nova.', `Aku Nova, ${name}.`);
+  if (it.id === 'halo' && name) out = out.replace('Aku Caylin.', `Aku Caylin, ${name}.`);
   if (it.offer) out += '\n\n' + it.offer.lead;
   return out;
 }

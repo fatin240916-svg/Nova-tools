@@ -34,7 +34,7 @@ function logout() { store.del('nova:token'); $('#app').classList.add('hidden'); 
 function enter(u) {
   store.set('nova:user', u);
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#who').textContent = u;
-  initProfile(api, u); showTab(location.hash.slice(1) || 'preset'); renderStore(); renderHist(); initPreset(); initChat();
+  initProfile(api, u); showTab(location.hash.slice(1) || 'preset'); renderHist(); initPreset(); initChat();
 }
 $('#lgo').onclick = async () => {
   const u = $('#usr').value.trim(), p = $('#pw').value, e = $('#lerr'), b = $('#lgo');
@@ -59,7 +59,7 @@ $('#lreg').onclick = () => {
 };
 
 /* ---------- tab ---------- */
-const TABS = ['preset', 'foto', 'bypass', 'dl', 'ai', 'tools', 'store', 'hist'];
+const TABS = ['preset', 'foto', 'bypass', 'dl', 'ai', 'tools', 'hist'];
 function showTab(t) {
   if (!TABS.includes(t)) t = 'preset';
   document.querySelectorAll('section.pane').forEach((s) => s.classList.toggle('on', s.id === 'p-' + t));
@@ -269,44 +269,20 @@ $('#dgo').onclick = async () => {
   b.disabled = false;
 };
 
-/* ---------- Store ---------- */
-const DEF = [{ n: 'Layanan Premium', p: 25000 }, { n: 'Layanan Panel', p: 15000 }];
-function renderStore() {
-  const l = jget('nova:prods', DEF), g = $('#prods'); g.innerHTML = '';
-  l.forEach((p, i) => {
-    const d = document.createElement('div'); d.className = 'prod';
-    const b = document.createElement('b'); b.textContent = p.n;
-    const s = document.createElement('span'); s.className = 'mut'; s.textContent = 'Rp ' + Number(p.p).toLocaleString('id-ID');
-    const r = document.createElement('button'); r.className = 'btn ghost'; r.style.padding = '6px 10px'; r.append(ic('trash'), document.createTextNode('Hapus'));
-    r.onclick = () => { l.splice(i, 1); store.set('nova:prods', JSON.stringify(l)); renderStore(); };
-    d.append(b, s, r); g.appendChild(d);
-  });
-  const wa = (store.get('nova:wa') || '').replace(/\D/g, ''), tg = (store.get('nova:tg') || '').replace(/[^\w]/g, '');
-  $('#wa').value = wa; $('#tg').value = tg;
-  $('#waL').href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Halo, saya mau order') : '#';
-  $('#tgL').href = tg ? 'https://t.me/' + tg : '#';
-}
-$('#padd').onclick = () => {
-  const n = $('#pn').value.trim(), p = parseInt($('#pp').value.replace(/\D/g, ''), 10);
-  if (!n || !p) { toast('Isi nama dan harga'); return; }
-  const l = jget('nova:prods', DEF); l.push({ n, p }); store.set('nova:prods', JSON.stringify(l));
-  $('#pn').value = ''; $('#pp').value = ''; renderStore();
-};
-$('#wa').onchange = (e) => { store.set('nova:wa', e.target.value); renderStore(); };
-$('#tg').onchange = (e) => { store.set('nova:tg', e.target.value); renderStore(); };
 
 
-/* ---------- Nova AI (chat) ---------- */
+/* ---------- Caylin AI (chat) ---------- */
 let chat = [], chatBusy = false;
 const chatKey = () => 'nova:chat:' + me();
-const HELLO = 'Halo, aku Nova! Kamu bisa ngobrol santai, curhat, tanya cara pakai tools, atau minta caption dan ide konten. Bisa juga tanya soal sekolah, atau ajari aku: "ajari: pertanyaan = jawaban". Mau mulai dari mana?';
-function bubble(role, text) { const d = document.createElement('div'); d.className = 'msg ' + role; d.textContent = text; const c = $('#chat'); c.appendChild(d); c.scrollTop = c.scrollHeight; return d; }
+const HELLO = 'Halo, aku Caylin! Kamu bisa ngobrol santai, curhat, tanya cara pakai tools, atau minta caption dan ide konten. Bisa juga tanya soal sekolah, atau ajari aku: "ajari: pertanyaan = jawaban". Mau mulai dari mana?';
+const jam = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+function bubble(role, text, t = jam()) { const d = document.createElement('div'); d.className = 'msg ' + role; d.dataset.t = t ? t + (role === 'me' ? ' ✓✓' : '') : ''; d.textContent = text; const c = $('#chat'); c.appendChild(d); c.scrollTop = c.scrollHeight; return d; }
 function initChat() {
   chat = jget(chatKey(), []); const c = $('#chat'); c.innerHTML = '';
-  bubble('ai', HELLO); chat.forEach((m) => bubble(m.role === 'user' ? 'me' : 'ai', m.content));
+  bubble('ai', HELLO); chat.forEach((m) => bubble(m.role === 'user' ? 'me' : 'ai', m.content, m.t || ''));
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// Mesin Nova buatan sendiri: jalan di browser.
+// Mesin Caylin buatan sendiri: jalan di browser.
 async function askLocal(out) {
   const got = novaReply(chat);
   await wait(250 + Math.min(500, got.length));
