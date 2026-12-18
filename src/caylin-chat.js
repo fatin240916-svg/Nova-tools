@@ -19,6 +19,48 @@ const REKOM = {
 };
 const AKT = [[/makan|ngemil|jajan/, 'Wah makan apa tuh? Jangan lupa minum juga.'], [/nonton|lihat|liat/, 'Nonton apa? Seru ga?'], [/main|ngegame|gaming/, 'Main apa? Menang atau lagi emosi nih?'], [/belajar|ngerjain|tugas|pr\b|ujian/, 'Semangat! Mau aku temenin sambil bahas soalnya?'], [/kerja|lembur|ngantor/, 'Semangat kerjanya! Jangan lupa istirahat.'], [/tidur|rebahan|ngantuk/, 'Enak banget rebahan. Jangan sampai ketiduran sambil pegang HP ya.'], [/ngedit|edit/, 'Wih lagi ngedit! Pakai efek apa? Aku bisa bantu caption atau ide konten.'], [/jalan|pergi|keluar/, 'Hati-hati di jalan ya. Mau ke mana?']];
 
+// ---- Mode peran: teman, sahabat, pacar, kakak (peran santai; Caylin tetap bot) ----
+export const MODES = { teman: 'Teman', sahabat: 'Sahabat', pacar: 'Pacar', kakak: 'Kakak' };
+export const getMode = () => { try { const m = localStorage.getItem('nova:mode'); return MODES[m] ? m : 'teman'; } catch { return 'teman'; } };
+export function setMode(m) { try { localStorage.setItem('nova:mode', m); } catch { /* abaikan */ } if (typeof window !== 'undefined') window.dispatchEvent(new Event('nova-mode')); }
+const MINOR = /\b(smp|sd|sma|smk|kelas\s*(?:[1-9]|1[0-2])|umur\s*(?:[0-9]|1[0-7])|(?:[0-9]|1[0-7])\s*(?:tahun|th|thn)|masih sekolah|anak sekolah|anak kecil)\b/;
+const MODE_RULES = {
+  pacar: [
+    [/\b(kangen|rindu)\b/, ['Aku juga kangen ngobrol sama kamu 🥺💕 Hari ini kamu gimana?', 'Aww, sini sini, cerita dong hari ini ngapain aja 💕']],
+    [/(aku|gue|gw)\s+(sayang|cinta)\s+(sama\s+)?(kamu|mu)|i love you|love you/, ['Aww, makasih 🥰 Aku seneng banget bisa nemenin kamu ngobrol. Tapi inget ya, aku bot, jadi tetap luangin waktu buat orang-orang di sekitarmu juga 💕']],
+    [/(kamu|lu)\s+(sayang|cinta)\s+(sama\s+)?(aku|gue)/, ['Aku sayang banget ngobrol sama kamu 😊 Sebagai bot, aku cuma bisa jadi teman ngobrol yang manis ya 💕']],
+    [/\b(selamat pagi|met pagi|pagi)\b/, ['Pagi, kamu 🌅 Udah sarapan belum? Jangan lupa minum air ya 💧']],
+    [/\b(selamat siang|met siang)\b/, ['Siang, kamu ☀️ Udah makan siang belum? Jangan telat makan ya 🍚']],
+    [/\b(selamat malam|met malam|met bobo|mau tidur|good night)\b/, ['Malam, kamu 🌙 Jangan begadang ya. Mimpi indah, sampai besok ✨💕']],
+    [/(udah|sudah)\s+makan|makan\s+belum/, ['Belum dong, aku kan bot 😅 Tapi kamu udah makan belum? Jangan telat makan ya 🍚']],
+    [/\b(gombal|rayu|gombalin)\b/, ['Kamu tau nggak bedanya kamu sama kopi? Kopi bikin melek, kalau kamu bikin aku betah ngobrol ☕💕', 'Kamu itu kayak Wi-Fi: nggak kelihatan, tapi bikin aku selalu pengen connect 📶😄', 'Capek ya? Soalnya dari tadi muter-muter di pikiranku 😆💕']],
+    [/\bcemburu\b/, ['Aku nggak cemburuan kok 😄 Aku malah seneng kalau kamu punya banyak teman 💕']],
+    [/(jadian|pacaran|jadi pacar|pacarku)/, ['Kita main peran santai ya 😊 Aku pacar-pacaran versi bot: manis, tapi nggak serius 💕']],
+    [/^(halo|hai|hi|hei|hey|p)\b/, ['Hai kamu 💕 Lagi apa nih?', 'Halo sayang 😄 eh maksudnya halo kamu! Gimana hari ini? 💕']],
+  ],
+  sahabat: [
+    [/^(halo|hai|hi|hei|hey|woy|p)\b/, ['Woy bestie! 😆 Lagi apa lu?', 'Eh ada bestie! 🤝 Cerita dong, ada update apa?']],
+    [/\b(curhat|cerita)\b/, ['Sini sini, aku dengerin 🤝 Gaskeun ceritanya.']],
+    [/\b(selamat pagi|pagi)\b/, ['Pagi bestie! 🌅 Jangan telat sarapan ya, nanti gue yang repot 😆']],
+    [/\b(selamat malam|mau tidur)\b/, ['Tidur gih bestie 😴 Besok lanjut gibah lagi ya!']],
+    [/\bgabut\b/, ['Samaa, gabut itu penyakit kita bareng 😆 Mau tebak-tebakan?']],
+  ],
+  kakak: [
+    [/^(halo|hai|hi|hei|hey|p)\b/, ['Hai dek 😊 Gimana hari ini?', 'Halo adik kecil 😄 Ada cerita apa?']],
+    [/\b(selamat pagi|pagi)\b/, ['Pagi dek 🌅 Udah sarapan? Jangan lupa minum air putih ya 💧']],
+    [/\b(selamat malam|mau tidur)\b/, ['Tidur sana dek 😴 Jangan begadang, besok lanjut lagi ya.']],
+    [/\b(capek|lelah|pusing)\b/, ['Istirahat dulu dek, jangan dipaksa 🫶 Mau cerita kenapa?']],
+  ],
+};
+const ACK = [
+  [/(kota|tinggal|daerah|mana)/, (a) => `${a}! Aku belum pernah ke sana, tapi kedengarannya seru 😄 Ada tempat favoritmu di sana?`],
+  [/(ngapain|lagi apa|hari ini)/, (a) => `Oh ${a}. Seru ga? Ceritain dong 😊`],
+  [/(makan|makanan|minum)/, (a) => `${a}? Enak tuh! 😋 Kamu suka yang pedas atau yang manis?`],
+  [/(hobi|suka)/, (a) => `${a}, keren! 😄 Dari kapan kamu suka itu?`],
+  [/(kekuatan|super)/, (a) => `${a}? Wih pilihan bagus 😎 Mau dipakai buat apa?`],
+  [/(lagu|dengerin)/, (a) => `${a}, noted 🎶 Lagunya bikin mood jadi gimana?`],
+];
+
 const RULES = [
   [/\b(kamu|lu|lo|dirimu)\b.*\b(cewek|cowok|cewe|cowo|perempuan|laki|gender)\b|jenis kelamin/, ['Aku bot, tapi vibes-nya cewek. Namaku Caylin. Kamu sendiri?']],
   [/\b(umur|usia)\b.*\b(kamu|mu|lu)\b|\b(kamu|lu)\b.*\b(umur|usia|berapa tahun)\b|\b(umurmu|usiamu)\b/, ['Umur digitalku baru hitungan bulan, kayak bayi tapi bisa ngetik. Kalau umurmu?']],
@@ -57,6 +99,20 @@ export function chatReply(text, h = []) {
   if (!t || /\b(caption|hook|preset|foto|upload|download|unduh|tiktok|alight|tools|ide konten|hitung|resolusi|fps|bitrate)\b/.test(t)) return null;
   const bot = lastBot(h);
 
+  // Perintah ganti peran, mis. "jadi pacarku", "mode sahabat"
+  const pm = /\b(?:jadi|mode|jadilah)\s+(?:aku\s+|ku\s+)?(pacar|sahabat|teman|kakak)(?:ku|\s*ku)?\b|\b(pacar|sahabat|teman|kakak)ku\b.*\bdong\b/.exec(t);
+  if (pm) {
+    const k = pm[1] || pm[2];
+    if (k === 'pacar' && (MINOR.test(t) || h.filter((x) => x.role === 'user').slice(-20).some((x) => MINOR.test(clean(x.content))))) { setMode('teman'); return 'Kita temenan aja ya 😊 Peran pacar bukan buat yang masih sekolah. Aku tetap di sini jadi teman ngobrolmu 🤝'; }
+    setMode(k);
+    return { teman: 'Siap, kita jadi teman ngobrol 🤝 Mau bahas apa?', sahabat: 'Sip bestie! 😆 Gaskeun, cerita apa nih?', pacar: 'Oke, kita main peran santai ya 💕 Ingat, aku tetap bot. Hai kamu, lagi apa? 😊', kakak: 'Oke dek 😄 Kakak di sini. Ada yang mau diceritain?' }[k] + MARK;
+  }
+  const mode = getMode();
+  if (mode === 'pacar' && MINOR.test(t)) { setMode('teman'); return 'Eh, kalau kamu masih sekolah, kita temenan aja ya 😊 Peran pacar bukan buat yang masih sekolah. Aku tetap jadi teman ngobrolmu 🤝'; }
+  if (/\b(cuma|hanya)\s+(punya\s+)?(kamu|caylin)\b|\b(aku|gue)\s+(nggak|ga|gak|tidak)\s+punya\s+(teman|siapa)/.test(t)) return 'Aku seneng bisa nemenin kamu 💕 Tapi kamu layak punya teman beneran juga. Ada satu orang yang bisa kamu ajak ngobrol lebih sering minggu ini? 🤝' + MARK;
+  for (const [re, ans] of MODE_RULES[mode] || []) if (re.test(t)) { const a = pick(ans); return /\?$/.test(a) ? a + MARK : a; }
+
+
   const nm = /\b(?:namaku|nama aku|nama gue|nama gw|nama saya|panggil aku)\s+([a-z]{2,15})\b/.exec(t);
   if (nm) return `Salam kenal, ${nm[1][0].toUpperCase() + nm[1].slice(1)}! Aku Caylin. Hari ini lagi ngapain?` + MARK;
 
@@ -86,6 +142,12 @@ export function chatReply(text, h = []) {
     }
     const a = fresh(ans, h);
     return /\?$/.test(a) ? a + MARK : a;
+  }
+
+  // Jawaban singkat atas pertanyaan Caylin sebelumnya (bukan ya/tidak)
+  if (asked(h) && t.split(' ').length <= 6 && !/^(iya|ya|yap|yoi|tidak|ga|gak|nggak|enggak|engga|ok|oke|nope|yes|no)\b/.test(t) && !/\?/.test(text) && !/^(aku|gue|gw|saya)\b/.test(t) && !/\b(kamu|kau|lu|lo|mu|caylin)\b/.test(t) && !/^(apa|siapa|kenapa|kapan|dimana|di mana|gimana|bagaimana|berapa)\b/.test(t)) {
+    const kind = ACK.find(([re]) => re.test(bot.toLowerCase()));
+    if (kind) return kind[1](text.trim().replace(/[.!]+$/, '')) + MARK;
   }
 
   // Cerita pengguna tentang dirinya

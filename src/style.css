@@ -99,16 +99,64 @@ nav.bar button.on{background:var(--panel2)}
 main{padding-bottom:40px}
 body:has(#app.hidden){padding-left:0}
 @media(max-width:720px){:root{--side:68px}nav.bar button{flex-direction:column;gap:3px;font-size:10px;padding:9px 2px}main{padding-left:8px;padding-right:8px}}
-/* Chat ala aplikasi pesan */
-.card.wa{padding:0;overflow:hidden;background:#0b141a}
-.wahead{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#202c33}
-.wahead img{width:42px;height:42px;border-radius:50%;object-fit:cover}
-.wahead b{display:block;color:#e9edef}.wahead span{font-size:12px;color:#8696a0}
-.wa .chat{margin:0;padding:14px 10px;height:58vh;max-height:58vh;gap:4px;background:#0b141a radial-gradient(#ffffff0d 1px,transparent 1px) 0 0/18px 18px}
-.wa .msg{max-width:82%;padding:7px 10px 5px;border:0;border-radius:8px;background:#202c33;color:#e9edef}
-.wa .msg.me{background:#005c4b;border-bottom-right-radius:2px}.wa .msg.ai{border-bottom-left-radius:2px}
-.wa .msg::after{content:attr(data-t);display:block;text-align:right;font-size:10px;color:#ffffff80;margin-left:24px}
-.wa .chatrow{padding:8px;margin:0;background:#202c33;align-items:center}
-.wa .chatrow .inp{border-radius:22px;background:#2a3942;border:0}
+/* Chat ala WhatsApp (tema gelap) */
+.card.wa{padding:0;overflow:hidden;background:#0b141a;border-radius:14px;position:relative}
+.wahead{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;background:#202c33;position:relative}
+.wahead>img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.wahead .who{flex:1;min-width:0}.wahead b{display:block;color:#e9edef;font-size:16px;font-weight:500}
+.wahead .who span{font-size:13px;color:#8696a0}
+.wahead .more{background:none;border:0;color:#aebac1;font-size:22px;width:36px;height:36px;border-radius:50%;cursor:pointer}
+.wahead .more:hover{background:#ffffff14}
+.wahead .menu{position:absolute;right:10px;top:50px;z-index:5;background:#233138;border-radius:8px;box-shadow:0 4px 18px #0008;padding:6px 0;min-width:170px}
+.wahead .menu[hidden]{display:none}
+.wahead .menu button{display:block;width:100%;text-align:left;background:none;border:0;color:#e9edef;padding:11px 18px;font-size:15px;cursor:pointer}
+.wahead .menu button:hover{background:#ffffff12}
+.wa .chat{margin:0;padding:12px 8%;height:58vh;max-height:58vh;gap:3px;background-color:#0b141a;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.045' stroke-width='1.5'%3E%3Ccircle cx='20' cy='22' r='7'/%3E%3Cpath d='M70 18l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z'/%3E%3Cpath d='M22 78c0-8 12-8 12 0 0 7-12 14-12 14s-12-7-12-14c0-8 12-8 12 0z'/%3E%3Crect x='80' y='80' width='18' height='18' rx='4'/%3E%3C/g%3E%3C/svg%3E")}
+.wa .chip{align-self:center;max-width:92%;text-align:center;font-size:12.5px;border-radius:8px;padding:5px 12px;margin:6px 0}
+.wa .chip.day{background:#182229;color:#8696a0}
+.wa .chip.info{background:#182229;color:#ffd279;line-height:1.35}
+.wa .msg{max-width:80%;padding:6px 9px 4px;border:0;border-radius:8px;background:#202c33;color:#e9edef;position:relative;font-size:14.5px;line-height:1.35;box-shadow:0 1px .5px #0b141a66;white-space:pre-wrap}
+.wa .msg.me{background:#005c4b;margin-top:0}
+.wa .msg.me+.msg.ai,.wa .msg.ai+.msg.me,.wa .chip+.msg{margin-top:8px}
+.wa .msg.ai:first-of-type,.wa .msg.me+.msg.ai,.wa .chip+.msg.ai{border-top-left-radius:0}
+.wa .msg.me:first-of-type,.wa .msg.ai+.msg.me,.wa .chip+.msg.me{border-top-right-radius:0}
+.wa .msg.ai:first-of-type::before,.wa .msg.me+.msg.ai::before,.wa .chip+.msg.ai::before{content:"";position:absolute;top:0;left:-7px;border:8px solid transparent;border-top-color:#202c33;border-right-color:#202c33;border-left:0;border-bottom:0}
+.wa .msg.me:first-of-type::before,.wa .msg.ai+.msg.me::before,.wa .chip+.msg.me::before{content:"";position:absolute;top:0;right:-7px;border:8px solid transparent;border-top-color:#005c4b;border-left-color:#005c4b;border-right:0;border-bottom:0}
+.wa .msg::after{content:attr(data-t);display:block;text-align:right;font-size:11px;color:#ffffff99;margin:2px 0 0 28px;line-height:1}
+.wa .chatrow{padding:6px 8px 8px;margin:0;background:#0b141a;align-items:flex-end;gap:6px}
+.wa .chatrow .inp{border-radius:22px;background:#202c33;border:0;padding:11px 14px;color:#e9edef;min-height:44px}
 .wa .chatrow .btn{border-radius:50%;width:44px;height:44px;padding:0;background:#00a884;flex:0 0 44px;justify-content:center}
-.wa #amode:empty{display:none}.wa .row{padding:0 8px 8px;margin:0;background:#202c33}
+.wa .row{display:none}
+.wa #amode:empty{display:none}
+.dots{display:inline-flex;gap:4px;padding:6px 2px}
+.dots b{width:7px;height:7px;border-radius:50%;background:#8696a0;animation:titik 1.2s infinite}
+.dots b:nth-child(2){animation-delay:.2s}.dots b:nth-child(3){animation-delay:.4s}
+@keyframes titik{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+/* Emoji, status, reaksi */
+.wa .chatrow{position:relative}
+.emobtn{background:none;border:0;font-size:26px;cursor:pointer;flex:0 0 auto;padding:0 2px 8px;color:#8696a0}
+.emopanel{background:#202c33;border-top:1px solid #ffffff14}
+.emopanel[hidden]{display:none}
+.emotabs{display:flex;overflow-x:auto;border-bottom:1px solid #ffffff14}
+.emotabs button{flex:1 0 auto;background:none;border:0;border-bottom:3px solid transparent;font-size:20px;padding:8px 12px;cursor:pointer;filter:grayscale(.6)}
+.emotabs button.on{border-bottom-color:#00a884;filter:none}
+.emogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px;height:190px;overflow-y:auto;padding:6px}
+.emogrid button{background:none;border:0;font-size:25px;cursor:pointer;border-radius:8px;padding:4px;color:#8696a0}
+.emogrid button:hover{background:#ffffff1a}
+.wahead>img.ring{box-shadow:0 0 0 2px #0b141a,0 0 0 4px #00a884}
+.wa .msg.me.read::after{color:#53bdeb}
+.wa .msg{position:relative}
+.wa .msg .react{position:absolute;bottom:-10px;right:8px;background:#202c33;border:1px solid #ffffff1a;border-radius:12px;padding:0 5px;font-size:13px}
+.wa .msg.typing{color:#8696a0}
+.stdlg{width:min(340px,92vw);border:0;border-radius:16px;background:#0b141a;color:#e9edef;padding:0}
+.stdlg::backdrop{background:#000b}
+.stbar{height:3px;background:#00a884;margin:10px 12px 0;border-radius:2px}
+.sthead{display:flex;align-items:center;gap:10px;padding:12px}
+.sthead img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.sthead span{display:block;font-size:12px;color:#8696a0}
+.sttext{margin:0;padding:28px 18px 34px;font-size:20px;text-align:center;line-height:1.4;background:linear-gradient(135deg,#075e54,#128c7e)}
+.stdlg .btn{width:calc(100% - 24px);margin:12px}
+
+.modebar{display:flex;gap:6px;padding:8px;background:#111b21;overflow-x:auto}
+.modebar button{flex:1 0 auto;background:#202c33;color:#aebac1;border:0;border-radius:18px;padding:7px 12px;font-size:13px;cursor:pointer}
+.modebar button.on{background:#00a884;color:#fff}

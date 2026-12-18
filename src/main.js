@@ -1,5 +1,7 @@
 import { initTools200 } from './tools200.js';
 import { initProfile } from './profile.js';
+import { moodStep, moodLabel } from './mood.js';
+import { initChatPlus, addChips, emojify, emojiOnly, setHeader, tick } from './chatplus.js';
 import { reply as novaReply } from './nova-brain.js';
 import './style.css';
 import { upscaleImage } from './upscale.js';
@@ -278,14 +280,17 @@ const HELLO = 'Halo, aku Caylin! Kamu bisa ngobrol santai, curhat, tanya cara pa
 const jam = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 function bubble(role, text, t = jam()) { const d = document.createElement('div'); d.className = 'msg ' + role; d.dataset.t = t ? t + (role === 'me' ? ' ✓✓' : '') : ''; d.textContent = text; const c = $('#chat'); c.appendChild(d); c.scrollTop = c.scrollHeight; return d; }
 function initChat() {
-  chat = jget(chatKey(), []); const c = $('#chat'); c.innerHTML = '';
+  initChatPlus();
+  chat = jget(chatKey(), []); const c = $('#chat'); c.innerHTML = ''; addChips(c);
   bubble('ai', HELLO); chat.forEach((m) => bubble(m.role === 'user' ? 'me' : 'ai', m.content, m.t || ''));
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Mesin Caylin buatan sendiri: jalan di browser.
-async function askLocal(out) {
-  const got = novaReply(chat);
-  await wait(250 + Math.min(500, got.length));
+async function askLocal(out, me) {
+  const last = chat[chat.length - 1].content;
+  const got = moodStep(last, () => emojiOnly(last) || emojify(novaReply(chat), last));
+  await wait(450 + Math.min(900, got.length * 6));
+  setHeader(moodLabel()); tick(me, 3);
   for (let i = 0; i < got.length; i += 4) { out.textContent = got.slice(0, i + 4); $('#chat').scrollTop = $('#chat').scrollHeight; await wait(12); }
   out.textContent = got;
   return got;
@@ -294,12 +299,13 @@ async function askLocal(out) {
 async function sendChat(text) {
   text = (text || '').trim(); if (!text || chatBusy) return;
   chatBusy = true; $('#asend').disabled = true; $('#ain').value = '';
-  chat.push({ role: 'user', content: text }); bubble('me', text);
-  const out = bubble('ai', '…'); let got = '';
+  chat.push({ role: 'user', content: text }); const me = bubble('me', text); tick(me, 1); setTimeout(() => tick(me, 2), 350);
+  setHeader('sedang mengetik…');
+  const out = bubble('ai', '…'); out.classList.add('typing'); out.innerHTML = '<i class="dots"><b></b><b></b><b></b></i>'; let got = '';
   try {
-    got = await askLocal(out);
+    got = await askLocal(out, me); out.classList.remove('typing');
     chat.push({ role: 'assistant', content: got }); store.set(chatKey(), JSON.stringify(chat.slice(-30)));
-  } catch (e) { out.textContent = e.message || 'Maaf, ada yang error. Coba kirim ulang.'; out.style.color = 'var(--err)'; chat.pop(); }
+  } catch (e) { setHeader(moodLabel()); out.textContent = e.message || 'Maaf, ada yang error. Coba kirim ulang.'; out.style.color = 'var(--err)'; chat.pop(); }
   chatBusy = false; $('#asend').disabled = false; $('#ain').focus();
 }
 $('#asend').onclick = () => sendChat($('#ain').value);

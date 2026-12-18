@@ -1,25 +1,21 @@
-# NovaTools (versi Cloudflare Pages)
+# NovaTools (versi Netlify)
 
-Frontend: Vite (hasil build di `dist`). Backend: Pages Functions di `functions/api/*`.
-Data akun daftar & profil disimpan di Cloudflare KV (binding `NOVA_KV`).
+## Deploy
+1. Upload isi folder ini ke repo GitHub.
+2. app.netlify.com > Add new site > Import an existing project > pilih repo > Deploy.
+3. Site configuration > Environment variables: isi USERS, AUTH_SECRET, (opsional) INVITE_CODE dan RAPIDAPI_KEY.
+4. Deploys > Trigger deploy > Deploy site.
 
-## Deploy (lewat GitHub)
-Pengaturan project Pages (sudah diatur di dashboard):
-- Build command: `npm run build`, output directory: `dist`, root directory: kosong
-- Variabel: `NODE_VERSION=20`
-- KV binding: `NOVA_KV` (production dan preview)
-- Secret: `AUTH_SECRET` (minimal 16 karakter), `RAPIDAPI_KEY`
-- Opsional (secret): `USERS` berformat `admin:pass,teman:pass2`
+## Jalankan di komputer
+    npm install
+    npx netlify dev
 
-Setiap push ke branch `main` men-deploy otomatis. Folder `functions/` harus ada di root repo.
-Jangan menambah `wrangler.toml` dengan `pages_build_output_dir`: file itu akan menggantikan
-pengaturan binding dan variabel di dashboard.
+## Preset sendiri
+Edit public/presets.json, bagian "koleksi": { "fmt": "5MB", "url": "https://..." }
 
-## Tes lokal
-    cp .dev.vars.example .dev.vars   # edit isinya
-    npm run cf:dev
-
-## Catatan
-- Akun yang dulu mendaftar di versi Netlify tidak ikut pindah (penyimpanan & algoritma hash berbeda). Akun dari `USERS` tetap jalan.
-- Batasi percobaan login: Dashboard > Security > WAF > Rate limiting rules, path `/api/login`.
-- Preset sendiri: edit `public/presets.json`.
+## Nova AI (chat)
+Mesin buatan sendiri, tanpa API key dan tanpa model luar (`src/nova-brain.js`, `src/nova-school.js`).
+- Matematika: hitungan, persen, persamaan linear dan kuadrat, luas/keliling bangun datar.
+- Pengetahuan sekolah: hanya yang ada di `FACTS`. Tambah baris untuk menambah materi.
+- Bahasa: Indonesia; Inggris dasar; Arab, Rusia, Thai (sapaan, hitungan, sebagian fakta); Mandarin, Jepang, Korea (sapaan, hitungan).
+- Belajar: `ajari: pertanyaan = jawaban` (tersimpan di browser masing-masing).
