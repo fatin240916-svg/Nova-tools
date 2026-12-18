@@ -1,0 +1,8 @@
+name = "nova-tools"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-11-01"
+
+# Isi id dengan hasil dari: npx wrangler kv namespace create NOVA_DB
+[[kv_namespaces]]
+binding = "NOVA_DB"
+id = "GANTI_DENGAN_ID_KV"

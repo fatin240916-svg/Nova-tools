@@ -1,21 +1,26 @@
-# NovaTools (versi Netlify)
+# NovaTools (versi Cloudflare Pages)
 
-## Deploy
-1. Upload isi folder ini ke repo GitHub.
-2. app.netlify.com > Add new site > Import an existing project > pilih repo > Deploy.
-3. Site configuration > Environment variables: isi USERS, AUTH_SECRET, (opsional) INVITE_CODE dan RAPIDAPI_KEY.
-4. Deploys > Trigger deploy > Deploy site.
+Frontend: Vite (hasil build di `dist`). Backend: Pages Functions di `functions/api/*`.
+Data akun daftar & profil disimpan di Cloudflare KV (binding `NOVA_DB`).
 
-## Jalankan di komputer
+## Deploy (sekali setup)
     npm install
-    npx netlify dev
+    npx wrangler login
+    npx wrangler kv namespace create NOVA_DB     # salin "id" -> tempel di wrangler.toml
+    npx wrangler pages project create nova-tools --production-branch main
+    npx wrangler pages secret put AUTH_SECRET --project-name nova-tools   # teks acak >= 16 karakter
+    npx wrangler pages secret put USERS --project-name nova-tools         # admin:pass,teman:pass2
+    npx wrangler pages secret put RAPIDAPI_KEY --project-name nova-tools  # opsional
+    npm run deploy
 
-## Preset sendiri
-Edit public/presets.json, bagian "koleksi": { "fmt": "5MB", "url": "https://..." }
+Deploy berikutnya cukup `npm run deploy`.
 
-## Nova AI (chat)
-Mesin buatan sendiri, tanpa API key dan tanpa model luar (`src/nova-brain.js`, `src/nova-school.js`).
-- Matematika: hitungan, persen, persamaan linear dan kuadrat, luas/keliling bangun datar.
-- Pengetahuan sekolah: hanya yang ada di `FACTS`. Tambah baris untuk menambah materi.
-- Bahasa: Indonesia; Inggris dasar; Arab, Rusia, Thai (sapaan, hitungan, sebagian fakta); Mandarin, Jepang, Korea (sapaan, hitungan).
-- Belajar: `ajari: pertanyaan = jawaban` (tersimpan di browser masing-masing).
+## Tes lokal
+    cp .dev.vars.example .dev.vars   # edit isinya
+    npm run cf:dev
+
+## Catatan
+- Drag-drop folder di dashboard Cloudflare TIDAK memproses `functions/`; pakai wrangler (di atas) atau Git.
+- Akun yang dulu mendaftar di versi Netlify tidak ikut pindah (penyimpanan & algoritma hash berbeda). Akun dari `USERS` tetap jalan.
+- Batasi percobaan login: Dashboard > Security > WAF > Rate limiting rules, path `/api/login`.
+- Preset sendiri: edit `public/presets.json`.

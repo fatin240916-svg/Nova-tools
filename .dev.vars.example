@@ -1,0 +1,4 @@
+# Salin ke .dev.vars untuk tes lokal (npm run cf:dev)
+USERS=admin:ganti-password-ini,teman:password-teman
+AUTH_SECRET=isi-dengan-teks-acak-panjang-minimal-16
+# RAPIDAPI_KEY=
