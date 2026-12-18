@@ -1,4 +1,5 @@
 import { schoolReply } from './nova-school.js';
+import { chatReply } from './caylin-chat.js';
 import { gibberish, ngawur, absurd } from './nova-ngawur.js';
 // Caylin Brain: mesin chat buatan sendiri untuk NovaTools.
 // Tanpa API key, tanpa unduh model, tanpa layanan luar. Jalan di browser maupun di server.
@@ -337,6 +338,7 @@ function rememberedName(history) {
   }
   return '';
 }
+const lastAssistant = (h) => ([...h].reverse().find((m) => m.role === 'assistant') || {}).content || '';
 const seenText = (history) => history.filter((m) => m.role === 'assistant').map((m) => m.content).join('\n');
 
 function runGen(kind, toks, history, mood, rawText) {
@@ -424,6 +426,7 @@ export function reply(history) {
   if (lang === 'other') return OFFLINE_NOTE_EN;
   if (REFUSE.test(norm)) return 'Maaf, untuk hal itu aku tidak bisa bantu karena bisa merugikan orang lain atau melanggar aturan. Kalau tujuanmu belajar keamanan akun sendiri atau edit konten, aku bisa bantu dari sisi itu.';
 
+  const ngobrol = chatReply(text, history.slice(0, -1)); if (ngobrol) return ngobrol;
   const konyol = absurd(text); if (konyol) return konyol;
   const name = rememberedName(history);
   const intro = /\b(?:nama (?:aku|saya|gue|gw)(?: adalah)?|panggil aku)\s+([a-z]{2,15})\b/i.exec(text);
@@ -443,6 +446,7 @@ export function reply(history) {
   if (isYes(toks) && prev && prev.it.offer) {
     const o = prev.it.offer; return runGen(o.gen, toks, history, o.mood);
   }
+  if (isYes(toks) && prev && prev.it.gen && !lastAssistant(history).endsWith('\u2063')) return runGen(prev.it.gen, prev.toks, history, null, prev.text);
   // "lagi", "yang lain", "lanjut"
   if (isFollow(toks) && prev) {
     const it = prev.it;

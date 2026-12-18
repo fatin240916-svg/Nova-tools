@@ -1,4 +1,5 @@
 // Menanggapi ketikan asal dan pertanyaan ngawur.
+import { reflect } from './caylin-chat.js';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const SINGKAT = new Set(['yg', 'gk', 'ga', 'gw', 'lu', 'sm', 'dgn', 'tdk', 'knp', 'gmn', 'bgt', 'jg', 'sdh', 'blm', 'klo', 'trs', 'bs', 'tq', 'thx', 'pls', 'xml', 'mp3', 'mp4', 'jpg', 'png', 'hd', 'fps', 'mbps', 'qr', 'fyp', 'brp', 'dmn', 'kpn', 'krn', 'dr', 'utk', 'bkn']);
 
@@ -28,7 +29,8 @@ export function ngawur(text) {
   // Satu kata yang tidak dikenali: kemungkinan ketikan asal.
   if (/^[a-z]{5,}$/.test(s)) return pick([`"${s}" itu apa ya? Aku belum pernah dengar. Kepencet, atau ada artinya?`, `Hmm, "${s}"... mantra baru? Coba jelasin maksudnya.`]);
   const tanya = /\?|^(apa|kenapa|mengapa|bisa|kok|emang|apakah|gimana|bagaimana|siapa|kapan|di ?mana|berapa)\b/.test(t.trim());
-  if (!tanya) return pick(['Oh gitu? Terusin dong, maksudnya gimana?', 'Aku belum nyambung nih, hehe. Bisa dijelasin dikit?', 'Menarik. Ini lagi bercanda atau ada yang mau ditanyain?']);
+  if (!tanya) return reflect(text);
+  if (false) return pick(['Oh gitu? Terusin dong, maksudnya gimana?', 'Aku belum nyambung nih, hehe. Bisa dijelasin dikit?', 'Menarik. Ini lagi bercanda atau ada yang mau ditanyain?']);
   if (/^\s*(kenapa|mengapa|kok)\b/.test(t)) return 'Jujur aku nggak tahu kenapanya, dan aku nggak mau ngarang. Teorimu sendiri apa?';
   if (/^\s*(bisa|emang|apakah)\b/.test(t)) return 'Hmm, pertanyaan unik. Aku nggak bisa memastikan. Konteksnya gimana?';
   return pick(['Pertanyaannya di luar nalar bot kecil kayak aku. Maksudmu yang mana, bisa diperjelas?', 'Aku belum punya jawaban yang benar buat itu. Kalau soal edit video, preset, atau hitungan, aku lebih jago.']);
